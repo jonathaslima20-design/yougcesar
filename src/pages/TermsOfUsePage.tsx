@@ -190,8 +190,6 @@ function StaticContent() {
         <p>Nos Planos Semestral e Anual, o valor é cobrado antecipadamente, referente à totalidade do período contratado, como contrapartida do desconto oferecido nessas modalidades. Por isso, uma vez efetivada a contratação, não há reembolso, total ou proporcional, em caso de cancelamento antes do fim do ciclo vigente. O cancelamento nesses planos impede apenas a renovação automática para o ciclo seguinte, permanecendo o acesso ativo até o fim do período já pago.</p>
         <h3>4.4 Inadimplência</h3>
         <p>Em caso de falha no pagamento, o acesso às funcionalidades pagas poderá ser suspenso.</p>
-        <h3>4.5 Plano Gratuito</h3>
-        <p>Quando disponível, o plano gratuito oferece funcionalidades limitadas.</p>
       </Section>
 
       <Section id="uso-aceitavel" title="5. Uso Aceitável">

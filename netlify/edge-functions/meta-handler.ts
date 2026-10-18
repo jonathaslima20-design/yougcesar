@@ -418,13 +418,13 @@ function generateDefaultMetaTagsHTML(): string {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VitrineTurbo: Catálogo Digital para WhatsApp | Venda Mais Sem Taxa</title>
-    <meta name="description" content="Crie seu catálogo digital profissional e compartilhe pelo WhatsApp. Mais de 3.000 lojas ativas, plano grátis, sem taxa sobre vendas. Comece agora." />
+    <meta name="description" content="Crie seu catálogo digital profissional e compartilhe pelo WhatsApp. Mais de 3.000 lojas ativas, sem taxa sobre vendas, pagamento online via Pix e cartão. Comece agora." />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://vitrineturbo.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://vitrineturbo.com/" />
     <meta property="og:title" content="VitrineTurbo: Catálogo Digital para WhatsApp | Venda Mais Sem Taxa" />
-    <meta property="og:description" content="Crie seu catálogo digital profissional e compartilhe pelo WhatsApp. Mais de 3.000 lojas ativas, plano grátis, sem taxa sobre vendas. Comece agora." />
+    <meta property="og:description" content="Crie seu catálogo digital profissional e compartilhe pelo WhatsApp. Mais de 3.000 lojas ativas, sem taxa sobre vendas, pagamento online via Pix e cartão. Comece agora." />
     <meta property="og:image" content="https://ikvwygqmlqhsyqmpgaoz.supabase.co/storage/v1/object/public/public/logos/flat-icon-vitrine.png.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -432,10 +432,10 @@ function generateDefaultMetaTagsHTML(): string {
     <meta property="og:locale" content="pt_BR" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="VitrineTurbo: Catálogo Digital para WhatsApp | Venda Mais Sem Taxa" />
-    <meta name="twitter:description" content="Crie seu catálogo digital profissional e compartilhe pelo WhatsApp. Mais de 3.000 lojas ativas, plano grátis, sem taxa sobre vendas. Comece agora." />
+    <meta name="twitter:description" content="Crie seu catálogo digital profissional e compartilhe pelo WhatsApp. Mais de 3.000 lojas ativas, sem taxa sobre vendas, pagamento online via Pix e cartão. Comece agora." />
     <meta name="twitter:image" content="https://ikvwygqmlqhsyqmpgaoz.supabase.co/storage/v1/object/public/public/logos/flat-icon-vitrine.png.png" />
     <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"VitrineTurbo","description":"Plataforma completa de catálogo digital para WhatsApp com gestão de produtos, estoque, pedidos, cupons e domínio próprio. Sem taxa sobre vendas.","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://vitrineturbo.com","offers":{"@type":"AggregateOffer","lowPrice":"0","highPrice":"336","priceCurrency":"BRL","offerCount":"4"}}
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"VitrineTurbo","description":"Plataforma completa de catálogo digital para WhatsApp com gestão de produtos, estoque, pedidos, cupons e domínio próprio. Sem taxa sobre vendas.","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://vitrineturbo.com","offers":{"@type":"AggregateOffer","lowPrice":"57","highPrice":"336","priceCurrency":"BRL","offerCount":"3"}}
     </script>
   </head>
   <body>
