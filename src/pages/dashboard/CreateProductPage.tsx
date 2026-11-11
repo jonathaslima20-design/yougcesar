@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { BrandInput } from '@/components/ui/brand-input';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { DiscountPriceInput } from '@/components/ui/discount-price-input';
@@ -502,7 +503,7 @@ export default function CreateProductPage() {
                     <FormItem>
                       <FormLabel>Marca</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: Nike" {...field} />
+                        <BrandInput placeholder="Ex: Nike" userId={user?.id} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
