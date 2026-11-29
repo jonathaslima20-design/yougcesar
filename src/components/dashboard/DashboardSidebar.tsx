@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Package, LogOut, Menu, X, Settings, FolderTree, Gift, CircleHelp as HelpCircle, ShoppingBag, ClipboardList, ChevronDown, BookOpen, ArrowLeftRight, Warehouse, ChartBar as BarChart3, Ticket, TriangleAlert as AlertTriangle, LineChart, Handshake, MessageCircle, Users, LayoutGrid, Award } from 'lucide-react';
+import { LayoutDashboard, Package, LogOut, Menu, X, Settings, FolderTree, Gift, CircleHelp as HelpCircle, ShoppingBag, ClipboardList, ChevronDown, BookOpen, ArrowLeftRight, Warehouse, ChartBar as BarChart3, Ticket, TriangleAlert as AlertTriangle, LineChart, Handshake, MessageCircle, Users, LayoutGrid, Award, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -12,6 +12,7 @@ import PlanStatusBadge from '@/components/subscription/PlanStatusBadge';
 import PlanUsageIndicator from '@/components/dashboard/PlanUsageIndicator';
 import { getPendingOrderCount } from '@/lib/orderService';
 import { logAffiliateTeaserEvent } from '@/lib/affiliateUtils';
+import { useIsDraftStore } from '@/components/dashboard/DraftStoreBanner';
 
 export default function DashboardSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -22,6 +23,7 @@ export default function DashboardSidebar() {
   const { signOut, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const isDraftStore = useIsDraftStore();
 
   const isCatalogSection = location.pathname.startsWith('/dashboard/listings') || location.pathname.startsWith('/dashboard/categories');
   const isStockSection = location.pathname.startsWith('/dashboard/inventory') || location.pathname.startsWith('/dashboard/stock-movements');
@@ -86,9 +88,11 @@ export default function DashboardSidebar() {
     { name: 'Movimentações', href: '/dashboard/stock-movements', icon: ArrowLeftRight },
   ];
 
+  // Unpublished (draft) store: selling features show a lock and open a
+  // "publique para usar" notice instead of the page (see DraftLock).
   const salesSubItems = [
-    { name: 'Pedidos', href: '/dashboard/orders', icon: ClipboardList, badge: pendingOrders },
-    { name: 'Cupons', href: '/dashboard/coupons', icon: Ticket },
+    { name: 'Pedidos', href: '/dashboard/orders', icon: ClipboardList, badge: pendingOrders, locked: isDraftStore },
+    { name: 'Cupons', href: '/dashboard/coupons', icon: Ticket, locked: isDraftStore },
   ];
 
   const toggleMobileSidebar = () => setMobileOpen(!mobileOpen);
@@ -436,7 +440,7 @@ interface InkGroupItemProps {
   isOpen: boolean;
   onToggle: () => void;
   isExpanded?: boolean;
-  items: Array<{ name: string; href: string; icon: React.ComponentType<{ className?: string }>; badge?: number; comingSoon?: boolean }>;
+  items: Array<{ name: string; href: string; icon: React.ComponentType<{ className?: string }>; badge?: number; comingSoon?: boolean; locked?: boolean }>;
   onItemClick: () => void;
   badge?: number;
 }
@@ -492,6 +496,9 @@ function InkGroupItem({ label, icon: Icon, isGroupActive, isOpen, onToggle, item
               )}
               {item.comingSoon && (
                 <span className="text-[10px] uppercase tracking-widest text-muted-foreground/50">breve</span>
+              )}
+              {item.locked && (
+                <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-label="Disponível ao publicar" />
               )}
             </NavLink>
           ))}

@@ -3,6 +3,7 @@ import RouteOutlet from '@/components/layouts/RouteOutlet';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import DashboardHeader from '@/components/dashboard/DashboardHeader';
 import PartnerManagingBanner from '@/components/partners/PartnerManagingBanner';
+import { DraftStoreBanner } from '@/components/dashboard/DraftStoreBanner';
 import { motion } from 'framer-motion';
 import { useEffect } from 'react';
 import { useSubscriptionModal } from '@/contexts/SubscriptionModalContext';
@@ -27,6 +28,7 @@ export default function DashboardLayout() {
       <div className="flex-1 flex flex-col">
         <PartnerManagingBanner />
         <DashboardHeader />
+        <DraftStoreBanner />
         <motion.main
           className="flex-1 w-full"
           key={location.pathname}

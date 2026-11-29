@@ -175,6 +175,7 @@ const InviteAcceptPage = lazy(() => import('@/pages/partners/public/InviteAccept
 
 // Route Guards
 import ProtectedRoute from '@/components/ProtectedRoute';
+import { DraftLock } from '@/components/dashboard/DraftLock';
 import AdminRoute from '@/components/AdminRoute';
 import PartnerRoute from '@/components/PartnerRoute';
 
@@ -411,9 +412,9 @@ function AppContent() {
             <Route path="/dashboard/products/:id/edit" element={<EditProductPage />} />
             <Route path="/dashboard/categories" element={<CategoriesPage />} />
             <Route path="/dashboard/referral" element={<ReferralPage />} />
-            <Route path="/dashboard/orders" element={<OrdersPage />} />
-            <Route path="/dashboard/coupons" element={<CouponsPage />} />
-            <Route path="/dashboard/affiliates" element={<AffiliatesPage />} />
+            <Route path="/dashboard/orders" element={<DraftLock title="Pedidos chegam depois de publicar" description="Enquanto sua vitrine está em rascunho, ninguém além de você consegue vê-la. Publique para começar a receber pedidos aqui."><OrdersPage /></DraftLock>} />
+            <Route path="/dashboard/coupons" element={<DraftLock title="Cupons ficam disponíveis ao publicar" description="Crie cupons de desconto para seus clientes assim que sua vitrine estiver no ar."><CouponsPage /></DraftLock>} />
+            <Route path="/dashboard/affiliates" element={<DraftLock title="Afiliados ficam disponíveis ao publicar" description="Convide revendedores para divulgar sua loja assim que ela estiver no ar."><AffiliatesPage /></DraftLock>} />
             <Route path="/dashboard/sales" element={<Navigate to="/dashboard/orders" replace />} />
             <Route path="/dashboard/inventory" element={<InventoryOverviewPage />} />
             <Route path="/dashboard/inventory/settings" element={<Navigate to="/dashboard/settings?tab=inventory" replace />} />

@@ -38,6 +38,8 @@ import ProductDetailsHeaderEletronicos from '@/components/storefront-themes/elet
 import ProductBreadcrumbEletronicos from '@/components/storefront-themes/eletronicos/ProductBreadcrumbEletronicos';
 import CorretorFooterEletronicos from '@/components/storefront-themes/eletronicos/CorretorFooterEletronicos';
 import type { ProductVariantStock } from '@/types';
+import { getStorefrontAvailability } from '@/lib/storefrontAvailability';
+import { OwnerDraftBar, StorefrontUnavailable, StorefrontUnderConstruction } from '@/components/corretor/StorefrontAvailabilityScreens';
 
 interface ProductDetailsPageProps {
   customDomainSlug?: string;
@@ -182,7 +184,7 @@ export default function ProductDetailsPage({ customDomainSlug }: ProductDetailsP
         // avoid leaking email, referral_code, subscription/billing fields, custom_domain, etc.)
         const { data: corretorData, error: corretorError } = await supabase
           .from('users')
-          .select('id, name, slug, avatar_url, social_icon_url, whatsapp, whatsapp_message_enabled, whatsapp_mode, whatsapp_link, country_code, phone, bio, instagram, facebook_url, x_url, youtube_url, pinterest_url, linkedin_url, tiktok_url, location_url, theme, active_storefront_theme_id, currency, language, plan_status, affiliate_program_enabled')
+          .select('id, name, slug, avatar_url, social_icon_url, whatsapp, whatsapp_message_enabled, whatsapp_mode, whatsapp_link, country_code, phone, bio, instagram, facebook_url, x_url, youtube_url, pinterest_url, linkedin_url, tiktok_url, location_url, theme, active_storefront_theme_id, currency, language, plan_status, is_blocked, subscription_end_date, affiliate_program_enabled')
           .eq('id', productData.user_id)
           .single();
 
@@ -346,6 +348,14 @@ export default function ProductDetailsPage({ customDomainSlug }: ProductDetailsP
     );
   }
 
+  const storefrontAvailability = getStorefrontAvailability(corretor);
+  if (storefrontAvailability === 'unavailable') {
+    return <StorefrontUnavailable />;
+  }
+  if (storefrontAvailability === 'draft') {
+    return <StorefrontUnderConstruction name={corretor.name} avatarUrl={corretor.avatar_url} />;
+  }
+
   // Create array of images, ensuring no duplicates
   const galleryMedia = [];
 
@@ -502,6 +512,7 @@ export default function ProductDetailsPage({ customDomainSlug }: ProductDetailsP
 
   return (
     <StorefrontThemeProvider userId={corretor?.id} isPaidPlan={isPaidPlan} themeId={storefrontThemeId} preloadedAppearance={preloadedAppearance}>
+      {storefrontAvailability === 'draft_owner' && <OwnerDraftBar />}
       <div className="flex-1">
         {isEletronicos ? (
           <>

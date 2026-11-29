@@ -50,6 +50,12 @@ function isCrawlerUserAgent(userAgent: string): boolean {
   return crawlerPatterns.some(pattern => ua.includes(pattern.toLowerCase()));
 }
 
+// A store that was never paid for (plan_status 'inactive') is an unpublished draft:
+// visitors see "Loja em construção", so search engines must not index it.
+function storeRobots(profile: UserProfile): string {
+  return profile.plan_status === 'inactive' ? 'noindex, nofollow' : 'index, follow';
+}
+
 /**
  * Generates HTML with dynamic Open Graph meta tags for user profiles
  */
@@ -83,6 +89,7 @@ function generateMetaTagsHTML(profile: UserProfile, requestUrl: string, isCustom
     <title>${title}</title>
     <meta name="title" content="${title}" />
     <meta name="description" content="${description}" />
+    <meta name="robots" content="${storeRobots(profile)}" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="profile" />
@@ -270,6 +277,7 @@ function generateProductMetaTagsHTML(product: ProductProfile, profile: UserProfi
     <title>${title}</title>
     <meta name="title" content="${title}" />
     <meta name="description" content="${description}" />
+    <meta name="robots" content="${storeRobots(profile)}" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="product" />
@@ -574,7 +582,7 @@ export default async (request: Request, context: Context) => {
 
           // Fetch user profile by user_id
           const profileResponse = await fetch(
-            `${supabaseUrl}/rest/v1/users?id=eq.${userId}&select=name,slug,bio,avatar_url,social_icon_url,cover_url_desktop,cover_url_mobile&limit=1`,
+            `${supabaseUrl}/rest/v1/users?id=eq.${userId}&select=name,slug,bio,avatar_url,social_icon_url,cover_url_desktop,cover_url_mobile,plan_status&limit=1`,
             {
               headers: {
                 'apikey': supabaseKey,
@@ -857,7 +865,7 @@ export default async (request: Request, context: Context) => {
 
       // Now get the user profile for this product
       const profileResponse = await fetch(
-        `${supabaseUrl}/rest/v1/users?id=eq.${product.user_id}&select=name,slug,bio,avatar_url,social_icon_url,cover_url_desktop,cover_url_mobile&limit=1`,
+        `${supabaseUrl}/rest/v1/users?id=eq.${product.user_id}&select=name,slug,bio,avatar_url,social_icon_url,cover_url_desktop,cover_url_mobile,plan_status&limit=1`,
         {
           headers: {
             'apikey': supabaseKey,
@@ -905,7 +913,7 @@ export default async (request: Request, context: Context) => {
       
       // Fetch user profile from database
       const profileResponse = await fetch(
-        `${supabaseUrl}/rest/v1/users?slug=eq.${slug}&select=name,slug,bio,avatar_url,social_icon_url,cover_url_desktop,cover_url_mobile&limit=1`,
+        `${supabaseUrl}/rest/v1/users?slug=eq.${slug}&select=name,slug,bio,avatar_url,social_icon_url,cover_url_desktop,cover_url_mobile,plan_status&limit=1`,
         {
           headers: {
             'apikey': supabaseKey,

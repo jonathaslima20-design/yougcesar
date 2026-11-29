@@ -17,6 +17,7 @@ import { CustomDomainSettings } from '@/components/dashboard/CustomDomainSetting
 import { usePlatformPaymentsEnabled } from '@/hooks/usePlatformPaymentsEnabled';
 import { useAuth } from '@/contexts/AuthContext';
 import { STOREFRONT_THEME_OPTIONS, type StorefrontThemeId } from '@/lib/appearanceDefaults';
+import { DraftLock } from '@/components/dashboard/DraftLock';
 import { cn } from '@/lib/utils';
 
 const SETTINGS_TABS = ['profile', 'theme', 'theme-customize', 'storefront', 'checkout', 'shipping', 'payment', 'inventory', 'tracking', 'domain', 'integrations'] as const;
@@ -150,11 +151,27 @@ export default function SettingsPage() {
               {activeTab === 'storefront' && <StorefrontSettings />}
               {activeTab === 'checkout' && <CheckoutSettingsContent />}
               {activeTab === 'shipping' && <ShippingConnectorsSection />}
-              {activeTab === 'payment' && <PaymentSettingsContent />}
+              {activeTab === 'payment' && (
+                <DraftLock title="Pagamento online ao publicar" description="Conecte o Mercado Pago para receber por Pix e cartão assim que sua vitrine estiver no ar.">
+                  <PaymentSettingsContent />
+                </DraftLock>
+              )}
               {activeTab === 'inventory' && <InventorySettingsContent />}
-              {activeTab === 'tracking' && <TrackingSettingsContent />}
-              {activeTab === 'domain' && <CustomDomainSettings />}
-              {activeTab === 'integrations' && <IntegrationsSettingsContent />}
+              {activeTab === 'tracking' && (
+                <DraftLock title="Pixels e rastreamento ao publicar" description="Meta Pixel, Google e outras tags passam a valer quando sua vitrine estiver no ar.">
+                  <TrackingSettingsContent />
+                </DraftLock>
+              )}
+              {activeTab === 'domain' && (
+                <DraftLock title="Domínio próprio ao publicar" description="Use seu próprio endereço, como sualoja.com.br, assim que sua vitrine estiver no ar.">
+                  <CustomDomainSettings />
+                </DraftLock>
+              )}
+              {activeTab === 'integrations' && (
+                <DraftLock title="Integrações ao publicar" description="Conecte ERPs e outros sistemas assim que sua vitrine estiver no ar.">
+                  <IntegrationsSettingsContent />
+                </DraftLock>
+              )}
             </div>
           </div>
         </Card>

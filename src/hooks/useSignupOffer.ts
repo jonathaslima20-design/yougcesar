@@ -4,12 +4,12 @@ import { useSubscriptionModal } from '@/contexts/SubscriptionModalContext';
 import { fetchActiveSignupDiscount } from '@/lib/signupDiscountService';
 
 // Looks up the "desconto de boas-vindas" (Admin > Desconto de Boas-vindas) and
-// pushes it into SubscriptionModalContext so SubscriptionBlocker's forced modal
-// can render it. Fetched once per user per mount — the countdown expiring
-// itself client-side is what makes the offer disappear, not a re-fetch.
+// stores it in SubscriptionModalContext, where the draft-store banner and the
+// plan-selection modal read it. Fetched once per user per mount — the countdown
+// expiring itself client-side is what makes the offer disappear, not a re-fetch.
 export function useSignupOffer(shouldCheck: boolean) {
   const { user } = useAuth();
-  const { openForcedModalWithOffer } = useSubscriptionModal();
+  const { primeSignupOffer } = useSubscriptionModal();
   const checkedForRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export function useSignupOffer(shouldCheck: boolean) {
     })
       .then((discount) => {
         if (!discount) return;
-        openForcedModalWithOffer({
+        primeSignupOffer({
           offer_id: discount.offer_id,
           discount_type: discount.discount_type,
           discount_value: discount.discount_value,
@@ -39,5 +39,5 @@ export function useSignupOffer(shouldCheck: boolean) {
         });
       })
       .catch((err) => console.error('Failed to load signup discount:', err));
-  }, [shouldCheck, user, openForcedModalWithOffer]);
+  }, [shouldCheck, user, primeSignupOffer]);
 }

@@ -8,9 +8,9 @@ export interface OfferDiscountInfo {
   offer_title: string;
 }
 
-// Enriched variant used only for the "boas-vindas" offer fused into the forced
-// plan-selection modal (never the dismissible overlay flow above): carries the
-// visual/countdown info SubscriptionModal needs to render it inline.
+// Enriched variant used only for the "boas-vindas" offer shown to unpublished
+// (draft) stores, in the draft banner and inline in the plan-selection modal:
+// carries the visual/countdown info both need to render it.
 export interface SignupOfferInfo extends OfferDiscountInfo {
   subtitulo: string;
   cor_destaque: string;
@@ -28,7 +28,7 @@ interface SubscriptionModalContextType {
   signupOffer: SignupOfferInfo | null;
   openModal: (forced?: boolean, reason?: LimitReason) => void;
   openModalWithOffer: (offer: OfferDiscountInfo) => void;
-  openForcedModalWithOffer: (offer: SignupOfferInfo) => void;
+  primeSignupOffer: (offer: SignupOfferInfo) => void;
   clearSignupOffer: () => void;
   closeModal: () => void;
   forceClose: () => void;
@@ -60,15 +60,11 @@ export function SubscriptionModalProvider({ children }: { children: ReactNode })
     setLimitReason(null);
   }, []);
 
-  // Distinct from openModalWithOffer above: this keeps isForced=true, so the
-  // signup discount banner never doubles as a way to unlock the mandatory
-  // plan-selection gate for users without an active plan.
-  const openForcedModalWithOffer = useCallback((offer: SignupOfferInfo) => {
-    isForcedRef.current = true;
+  // Stores the welcome offer without opening anything: draft stores build their
+  // vitrine first, and the offer shows in the draft banner and, once they choose
+  // to publish, inside the plan-selection modal.
+  const primeSignupOffer = useCallback((offer: SignupOfferInfo) => {
     setSignupOffer(offer);
-    setIsOpen(true);
-    setIsForced(true);
-    setLimitReason(null);
   }, []);
 
   const clearSignupOffer = useCallback(() => {
@@ -108,7 +104,7 @@ export function SubscriptionModalProvider({ children }: { children: ReactNode })
     signupOffer,
     openModal,
     openModalWithOffer,
-    openForcedModalWithOffer,
+    primeSignupOffer,
     clearSignupOffer,
     closeModal,
     forceClose,

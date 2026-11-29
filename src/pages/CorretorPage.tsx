@@ -7,6 +7,8 @@ import { usePlatformThemeSettings } from '@/hooks/usePlatformThemeSettings';
 import { resolveStorefrontThemeId } from '@/lib/platformThemeSettings';
 import { rememberStorefrontTheme } from '@/lib/storefrontThemeHint';
 import { getOwnerPreviewTheme } from '@/lib/storefrontPreview';
+import { getStorefrontAvailability } from '@/lib/storefrontAvailability';
+import { OwnerDraftBar, StorefrontUnavailable, StorefrontUnderConstruction } from '@/components/corretor/StorefrontAvailabilityScreens';
 import { useStoreScopedCart } from '@/contexts/CartContext';
 import { STOREFRONT_THEME_OPTIONS } from '@/lib/appearanceDefaults';
 import { useProductData } from '@/hooks/useProductData';
@@ -532,31 +534,16 @@ export default function CorretorPage({ customDomainSlug }: CorretorPageProps = {
     );
   }
 
-  const isSubscriptionOverdue = (() => {
-    if (corretor.plan_status !== 'active' || !corretor.subscription_end_date) return false;
-    const endDate = new Date(corretor.subscription_end_date);
-    const graceCutoff = new Date();
-    graceCutoff.setDate(graceCutoff.getDate() - 2);
-    return endDate < graceCutoff;
-  })();
+  const availability = getStorefrontAvailability(corretor);
 
-  if (corretor.is_blocked || corretor.plan_status === 'expired' || corretor.plan_status === 'suspended' || isSubscriptionOverdue) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center min-h-screen gap-6 px-4">
-        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
-          <AlertCircle className="h-8 w-8 text-muted-foreground" />
-        </div>
-        <div className="text-center max-w-md">
-          <h1 className="text-2xl font-bold mb-2">Este catálogo não está ativo</h1>
-          <p className="text-muted-foreground">
-            O acesso a este catálogo está suspenso. Para compras ou dúvidas, fale diretamente com o vendedor.
-          </p>
-        </div>
-        <Button variant="outline" asChild>
-          <a href="/">Voltar ao Início</a>
-        </Button>
-      </div>
-    );
+  if (availability === 'unavailable') {
+    return <StorefrontUnavailable />;
+  }
+
+  // Unpublished store (never paid): visitors get "Loja em construção"; only the
+  // logged-in owner sees the real storefront, with the draft bar on top.
+  if (availability === 'draft') {
+    return <StorefrontUnderConstruction name={corretor.name} avatarUrl={corretor.avatar_url} />;
   }
 
   logCategoryOperation('CORRETOR_PAGE_RENDER', {
@@ -587,6 +574,7 @@ export default function CorretorPage({ customDomainSlug }: CorretorPageProps = {
       themeId={storefrontThemeId}
       preloadedAppearance={preloadedAppearance}
     >
+      {availability === 'draft_owner' && <OwnerDraftBar />}
       {previewThemeId && previewThemeId !== activeThemeId && (
         <div className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-2 text-center text-sm text-amber-900 border-b border-amber-300">
           <span>

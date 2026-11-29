@@ -12,6 +12,12 @@ export interface SubscriberAccess {
   isTrialExpired: boolean;
   /** Allowed to use the dashboard at all — paying, free tier, or in an active trial. */
   hasAccess: boolean;
+  /**
+   * Never paid (plan_status 'inactive'): the store is an unpublished draft. The
+   * owner can build it (profile, products, categories, appearance) but visitors
+   * see "Loja em construção" and selling features stay locked until they subscribe.
+   */
+  isDraft: boolean;
 }
 
 /**
@@ -39,5 +45,6 @@ export function getSubscriberAccess(planStatus: PlanStatus | undefined): Subscri
     isTrial,
     isTrialExpired,
     hasAccess: isSubscriber || isFreePlan || isTrial,
+    isDraft: planStatus === 'inactive',
   };
 }

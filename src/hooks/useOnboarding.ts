@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { getSubscriberAccess } from '@/lib/subscriptionAccess';
 
 export type OnboardingStepId = 'profile' | 'first_product' | 'view_storefront' | 'share' | 'upgrade';
 
@@ -27,8 +28,33 @@ interface OnboardingState {
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
+const PROFILE_STEP = (completed: boolean): OnboardingStep => ({
+  id: 'profile',
+  title: 'Complete seu perfil',
+  description: 'Preencha o nome da loja, WhatsApp e link da vitrine',
+  completed,
+  actionLabel: 'Completar perfil',
+});
+
+const PRODUCT_STEP = (completed: boolean): OnboardingStep => ({
+  id: 'first_product',
+  title: 'Cadastre seu primeiro produto',
+  description: 'Adicione pelo menos um produto ao seu catálogo',
+  completed,
+  actionLabel: 'Adicionar produto',
+});
+
+const STOREFRONT_STEP = (completed: boolean, title: string, description: string): OnboardingStep => ({
+  id: 'view_storefront',
+  title,
+  description,
+  completed,
+  actionLabel: 'Ver minha vitrine',
+});
+
 export function useOnboarding(): OnboardingState {
   const { user, refreshUser } = useAuth();
+  const isDraft = user?.role === 'corretor' && getSubscriberAccess(user.plan_status).isDraft;
   const [productCount, setProductCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -75,28 +101,28 @@ export function useOnboarding(): OnboardingState {
 
     const upgradeDone = completedSteps.includes('upgrade');
 
+    // Unpublished (draft) store: sharing would only show "Loja em construção",
+    // so that step waits, and the last step is publishing. It completes only
+    // when the plan is actually active, never by clicking.
+    if (isDraft) {
+      return [
+        PROFILE_STEP(profileDone),
+        PRODUCT_STEP(productDone),
+        STOREFRONT_STEP(storefrontDone, 'Veja sua vitrine', 'Confira como ela vai ficar para seus clientes'),
+        {
+          id: 'upgrade',
+          title: 'Publique sua vitrine',
+          description: 'Seus clientes passam a ver a loja e mandar pedidos',
+          completed: false,
+          actionLabel: 'Publicar vitrine',
+        },
+      ];
+    }
+
     return [
-      {
-        id: 'profile',
-        title: 'Complete seu perfil',
-        description: 'Preencha o nome da loja, WhatsApp e link da vitrine',
-        completed: profileDone,
-        actionLabel: 'Completar perfil',
-      },
-      {
-        id: 'first_product',
-        title: 'Cadastre seu primeiro produto',
-        description: 'Adicione pelo menos um produto ao seu catálogo',
-        completed: productDone,
-        actionLabel: 'Adicionar produto',
-      },
-      {
-        id: 'view_storefront',
-        title: 'Veja sua vitrine ao vivo',
-        description: 'Confira como seus clientes veem sua loja',
-        completed: storefrontDone,
-        actionLabel: 'Ver minha vitrine',
-      },
+      PROFILE_STEP(profileDone),
+      PRODUCT_STEP(productDone),
+      STOREFRONT_STEP(storefrontDone, 'Veja sua vitrine ao vivo', 'Confira como seus clientes veem sua loja'),
       {
         id: 'share',
         title: 'Compartilhe com um cliente',
@@ -112,7 +138,7 @@ export function useOnboarding(): OnboardingState {
         actionLabel: 'Ver planos',
       },
     ];
-  }, [completedSteps, user, productCount]);
+  }, [completedSteps, user, productCount, isDraft]);
 
   // Auto-persist steps that are detected as complete but not yet saved
   useEffect(() => {
@@ -143,13 +169,15 @@ export function useOnboarding(): OnboardingState {
     if (!user) return false;
     if (user.role !== 'corretor') return false;
     if (allStepsDone) return false;
+    // A draft store keeps the guide until it's published, however old the account.
+    if (isDraft) return true;
 
     const daysSinceCreation = (Date.now() - new Date(user.created_at).getTime());
     const isNew = daysSinceCreation <= THREE_DAYS_MS;
     const hasZeroProducts = productCount === 0;
 
     return isNew || hasZeroProducts;
-  }, [user, productCount, allStepsDone]);
+  }, [user, productCount, allStepsDone, isDraft]);
 
   const isDismissed = user?.onboarding_dismissed ?? false;
 

@@ -13,16 +13,16 @@ export default function SubscriptionBlocker() {
 
   const isOnCheckout = location.pathname === '/dashboard/checkout';
 
-  const { isSubscriber: hasActivePlan, isFreePlan, isExpired, isSuspended, isTrial, isTrialExpired } = getSubscriberAccess(user?.plan_status);
+  const { isSubscriber: hasActivePlan, isFreePlan, isExpired, isSuspended, isTrial, isTrialExpired, isDraft } = getSubscriberAccess(user?.plan_status);
   const isAdminOrPartner = user?.role === 'admin' || user?.role === 'parceiro';
   // Unlocked dashboard: paying subscriber or an active trial (both give full access).
   const unlocked = hasActivePlan || isTrial;
-  // The "boas-vindas" signup offer only makes sense for users who never had a
-  // plan (plan_status = 'inactive') — not for expired/suspended renewals or an
-  // active/expired trial, which land on the same forced modal but without this offer.
-  const isNewUnsubscribed = !isAdminOrPartner && !isFreePlan && !hasActivePlan && !isExpired && !isSuspended && !isTrial && !isTrialExpired;
+  // Never paid: the store is a draft ("monte antes, pague para publicar"). The
+  // dashboard stays usable to build it, with no forced plan modal; the
+  // "boas-vindas" offer is loaded for the draft banner and the plan modal.
+  const isDraftStore = !isAdminOrPartner && isDraft;
 
-  useSignupOffer(!loading && !!user && isNewUnsubscribed && !isOnCheckout);
+  useSignupOffer(!loading && !!user && isDraftStore);
 
   useEffect(() => {
     if (loading || !user) return;
@@ -33,6 +33,13 @@ export default function SubscriptionBlocker() {
     }
 
     if (isFreePlan) return;
+
+    // Draft store: never forced. If the forced modal was left open from an
+    // earlier state, drop the forced flag so it can be closed normally.
+    if (isDraftStore) {
+      if (isForced) setForced(false);
+      return;
+    }
 
     if (unlocked) {
       if (isForced) forceClose();

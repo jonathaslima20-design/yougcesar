@@ -17,6 +17,8 @@ import { TopProductsList } from '@/components/dashboard/TopProductsList';
 import { RecentActivityFeed } from '@/components/dashboard/RecentActivityFeed';
 import { DashboardPeriodFilter } from '@/components/dashboard/DashboardPeriodFilter';
 import { OnboardingChecklist } from '@/components/dashboard/OnboardingChecklist';
+import { useIsDraftStore } from '@/components/dashboard/DraftStoreBanner';
+import { useSubscriptionModal } from '@/contexts/SubscriptionModalContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -92,6 +94,8 @@ function DetailItem({ label, value, loading }: { label: string; value: string; l
 export default function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isDraftStore = useIsDraftStore();
+  const { openModal } = useSubscriptionModal();
   const [periodDays, handlePeriodChange] = useDashboardPeriod(PERIOD_STORAGE_KEY);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -152,6 +156,14 @@ export default function DashboardPage() {
   };
 
   const handleCopyLink = async () => {
+    // A draft store shows "Loja em construção" to anyone else, so sharing the
+    // link now would only disappoint the customer: publish first.
+    if (isDraftStore) {
+      toast.info('Publique sua vitrine para compartilhar o link com seus clientes.');
+      openModal(false);
+      return;
+    }
+
     if (!storeUrl) {
       toast.warning('Configure o link da sua vitrine primeiro', {
         action: {

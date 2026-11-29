@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useReferralData } from '@/hooks/useReferralData';
+import { getSubscriberAccess } from '@/lib/subscriptionAccess';
 import { logActivity } from '@/lib/activityLogger';
 import { formatCurrencyI18n } from '@/lib/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,8 +38,8 @@ function maskEmail(email: string): string {
   return `${visible}***@${domain}`;
 }
 
-function getReferralTypeBadge(type: 'direct' | 'trial') {
-  return type === 'trial'
+function getReferralTypeBadge(type: 'direct' | 'trial', showTrial: boolean) {
+  return type === 'trial' && showTrial
     ? <Badge variant="outline" className="border-violet-300 text-violet-700 dark:border-violet-800 dark:text-violet-400">Teste 15 dias</Badge>
     : <Badge variant="outline">Indicação Direta</Badge>;
 }
@@ -74,6 +75,10 @@ function getCommissionBadge(status: string | null) {
 
 export default function ReferralPage() {
   const { user } = useAuth();
+  // The 15-day trial link is only for paying subscribers. Someone who hasn't
+  // subscribed (draft store or own trial) must not learn a free trial exists,
+  // or they'd ask support for one instead of subscribing.
+  const canShareTrialLink = getSubscriberAccess(user?.plan_status).isSubscriber;
   const { stats, pixKeys, referralLink, trialReferralLink, clickCount, referredUsers, isLoading, refreshData, error } = useReferralData(user?.id);
   const [showPixDialog, setShowPixDialog] = useState(false);
   const [showWithdrawalDialog, setShowWithdrawalDialog] = useState(false);
@@ -233,7 +238,8 @@ export default function ReferralPage() {
         </Card>
 
         {/* Link de teste + Cupom (secundários) */}
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className={canShareTrialLink ? 'grid md:grid-cols-2 gap-4' : 'grid gap-4'}>
+          {canShareTrialLink && (
           <Card className="transition-all duration-200 hover:shadow-md border-violet-200 dark:border-violet-900">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
@@ -276,6 +282,7 @@ export default function ReferralPage() {
               </div>
             </CardContent>
           </Card>
+          )}
 
           <Card className="transition-all duration-200 hover:shadow-md">
             <CardHeader className="pb-3">
@@ -465,7 +472,7 @@ export default function ReferralPage() {
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {getReferralTypeBadge(referred.referral_type)}
+                          {getReferralTypeBadge(referred.referral_type, canShareTrialLink)}
                           {getReferredStatusBadge(referred)}
                           {getCommissionBadge(referred.commission_status)}
                         </div>
@@ -494,7 +501,7 @@ export default function ReferralPage() {
                             <TableCell className="text-sm">
                               {new Date(referred.created_at).toLocaleDateString('pt-BR')}
                             </TableCell>
-                            <TableCell>{getReferralTypeBadge(referred.referral_type)}</TableCell>
+                            <TableCell>{getReferralTypeBadge(referred.referral_type, canShareTrialLink)}</TableCell>
                             <TableCell>{getReferredStatusBadge(referred)}</TableCell>
                             <TableCell>{getCommissionBadge(referred.commission_status)}</TableCell>
                           </TableRow>
