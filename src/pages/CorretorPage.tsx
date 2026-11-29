@@ -99,7 +99,11 @@ export default function CorretorPage({ customDomainSlug }: CorretorPageProps = {
     }
   }, [corretor, platformThemeLoading, location.pathname, activeThemeId]);
 
-  const isPaidPlan = corretor?.plan_status === 'active';
+  // Custom appearance (colors, fonts) applies to every store except the legacy
+  // free plan: paying, on trial, or a draft being built in the setup wizard.
+  // Same rule as ProductDetailsPage. Was 'active' only, which silently dropped
+  // the colors of draft and trial stores.
+  const isPaidPlan = !!corretor?.plan_status && corretor.plan_status !== 'free';
   const { inventoryEnabled, showStockOnStorefront, blockZeroStock } = useInventoryEnabledForStore(corretor?.id);
   const { settings: checkoutSettings } = useCheckoutSettingsForStore(corretor?.id);
   const cartEnabled = checkoutSettings.cartEnabled ?? true;
