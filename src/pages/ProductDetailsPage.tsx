@@ -39,6 +39,7 @@ import ProductBreadcrumbEletronicos from '@/components/storefront-themes/eletron
 import CorretorFooterEletronicos from '@/components/storefront-themes/eletronicos/CorretorFooterEletronicos';
 import type { ProductVariantStock } from '@/types';
 import { getStorefrontAvailability, isViewingAsCustomer } from '@/lib/storefrontAvailability';
+import { DEFAULT_PRODUCT_IMAGE_URL } from '@/lib/placeholders';
 import { OwnerDraftBar, StorefrontUnavailable, StorefrontUnderConstruction } from '@/components/corretor/StorefrontAvailabilityScreens';
 
 interface ProductDetailsPageProps {
@@ -387,7 +388,7 @@ export default function ProductDetailsPage({ customDomainSlug }: ProductDetailsP
   if (galleryMedia.length === 0) {
     galleryMedia.push({
       id: 'default',
-      url: "https://images.pexels.com/photos/3802510/pexels-photo-3802510.jpeg",
+      url: DEFAULT_PRODUCT_IMAGE_URL,
       is_featured: true,
       media_type: 'image' as const,
       associated_color: null,

@@ -53,6 +53,7 @@ import { fetchProductShippingDims, fetchVariantShippingWeights, buildSuperFreteP
 import type { ShippingQuote } from '@/types';
 import { normalizeCityName, filterEligibleDeliveryOptions, hasNoMatchingLocalOption as computeHasNoMatchingLocalOption, buildPickupInstructionsSnapshot, isDistanceTierEligible, computeDeliveryFee, isDeliveryCepNeeded } from '@/lib/localDelivery';
 import { geocodeCep } from '@/lib/geocoding';
+import { DEFAULT_PRODUCT_IMAGE_URL } from '@/lib/placeholders';
 import { haversineDistanceKm } from '@/lib/distance';
 
 
@@ -859,7 +860,7 @@ export default function CartModal({
                     >
                       <div className="w-16 h-16 bg-white rounded-lg overflow-hidden border border-gray-200 shadow-sm flex-shrink-0">
                         <img
-                          src={dist.product.featured_image_url || 'https://images.pexels.com/photos/3802510/pexels-photo-3802510.jpeg'}
+                          src={dist.product.featured_image_url || DEFAULT_PRODUCT_IMAGE_URL}
                           alt={dist.product.title}
                           className="w-full h-full object-cover"
                         />
@@ -975,7 +976,7 @@ export default function CartModal({
                     {/* Product Image */}
                     <div className="w-16 h-16 bg-white rounded-lg overflow-hidden border border-gray-200 shadow-sm flex-shrink-0">
                       <img
-                        src={item.featured_image_url || 'https://images.pexels.com/photos/3802510/pexels-photo-3802510.jpeg'}
+                        src={item.featured_image_url || DEFAULT_PRODUCT_IMAGE_URL}
                         alt={item.title}
                         className="w-full h-full object-cover"
                       />

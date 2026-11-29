@@ -21,6 +21,7 @@ import { useState } from 'react';
 import CartModal from './CartModal';
 import type { SupportedCurrency } from '@/types';
 import { useResponsiveAspectRatio } from '@/hooks/useResponsiveAspectRatio';
+import { DEFAULT_COVER_URL } from '@/lib/placeholders';
 import { useAffiliateWhatsAppOverride } from '@/hooks/useAffiliateWhatsAppOverride';
 
 interface CorretorHeaderProps {
@@ -129,7 +130,7 @@ export default function CorretorHeader({
         <div className={`w-full overflow-hidden rounded-[52px] ${aspectRatioClass} will-change-auto`}>
           <img
             key={`cover-${aspectRatio}`}
-            src={aspectRatio === 960 / 860 ? (corretor.cover_url_mobile || "https://images.pexels.com/photos/1396132/pexels-photo-1396132.jpeg") : (corretor.cover_url_desktop || "https://images.pexels.com/photos/1396132/pexels-photo-1396132.jpeg")}
+            src={aspectRatio === 960 / 860 ? (corretor.cover_url_mobile || DEFAULT_COVER_URL) : (corretor.cover_url_desktop || DEFAULT_COVER_URL)}
             alt={`Capa do perfil de ${corretor.name}`}
             loading="lazy"
             decoding="async"

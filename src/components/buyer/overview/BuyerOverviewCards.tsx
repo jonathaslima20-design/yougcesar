@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import type { CustomerAddress } from '@/lib/customerAddressService';
 import type { BuyAgainItem } from '@/hooks/useBuyAgainItems';
 import type { CustomerCoupon } from '@/hooks/useCustomerCoupons';
+import { DEFAULT_PRODUCT_IMAGE_URL } from '@/lib/placeholders';
 import type { OrderStatus } from '@/types';
 
 function formatMoney(value: number) {
@@ -26,7 +27,7 @@ export function SectionTitle({ children, action }: { children: React.ReactNode; 
   );
 }
 
-const FALLBACK_IMAGE = 'https://images.pexels.com/photos/3802510/pexels-photo-3802510.jpeg';
+const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE_URL;
 
 function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);

@@ -8,6 +8,7 @@ import {
   getBackgroundStyle,
 } from '@/lib/appearanceDefaults';
 import { formatCurrencyI18n } from '@/lib/i18n';
+import { DEFAULT_COVER_URL } from '@/lib/placeholders';
 
 interface MockupProduct {
   id: string;
@@ -114,7 +115,7 @@ export function PhoneMockup({
                   }}
                 >
                   <img
-                    src={cover_url_mobile || 'https://images.pexels.com/photos/1396132/pexels-photo-1396132.jpeg?auto=compress&cs=tinysrgb&w=600'}
+                    src={cover_url_mobile || DEFAULT_COVER_URL}
                     alt="Cover"
                     className="absolute inset-0 w-full h-full object-cover"
                   />
