@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Loader } from 'lucide-react';
 import { scrollCoordinator } from '@/lib/scrollCoordinator';
+import { isWizardPreviewFrame } from '@/lib/wizardPreview';
 
 const MARKETING_PATH_PREFIXES = [
   '/planos',
@@ -39,7 +40,8 @@ export default function PublicLayout() {
   // Only hide Footer on auth pages
   const hideFooter = ['/', '/login', '/register', '/reset-password'].includes(location.pathname);
   // Buyer account pages and the checkout flow (address + payment) don't need the VitrineTurbo branding pushed on the buyer
-  const hideFooterLogo = location.pathname.startsWith('/conta/') || /^\/[^/]+\/conta(\/|$)/.test(location.pathname) || /\/pedido\/(endereco|[^/]+\/pagamento)$/.test(location.pathname);
+  // ...and neither does the setup wizard's phone preview (the storefront in an iframe).
+  const hideFooterLogo = isWizardPreviewFrame() || location.pathname.startsWith('/conta/') || /^\/[^/]+\/conta(\/|$)/.test(location.pathname) || /\/pedido\/(endereco|[^/]+\/pagamento)$/.test(location.pathname);
 
   // Blog is VitrineTurbo marketing content: only surface it in the footer on the
   // platform's own pages. Everything else this layout wraps (storefronts, custom

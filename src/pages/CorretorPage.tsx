@@ -7,7 +7,7 @@ import { usePlatformThemeSettings } from '@/hooks/usePlatformThemeSettings';
 import { resolveStorefrontThemeId } from '@/lib/platformThemeSettings';
 import { rememberStorefrontTheme } from '@/lib/storefrontThemeHint';
 import { getOwnerPreviewTheme } from '@/lib/storefrontPreview';
-import { getStorefrontAvailability } from '@/lib/storefrontAvailability';
+import { getStorefrontAvailability, isViewingAsCustomer } from '@/lib/storefrontAvailability';
 import { isWizardPreviewFrame, useWizardPreviewPatch } from '@/lib/wizardPreview';
 import { OwnerDraftBar, StorefrontUnavailable, StorefrontUnderConstruction } from '@/components/corretor/StorefrontAvailabilityScreens';
 import { useStoreScopedCart } from '@/contexts/CartContext';
@@ -547,8 +547,8 @@ export default function CorretorPage({ customDomainSlug }: CorretorPageProps = {
 
   // Unpublished store (never paid): visitors get "Loja em construção"; only the
   // logged-in owner sees the real storefront, with the draft bar on top.
-  if (availability === 'draft') {
-    return <StorefrontUnderConstruction name={corretor.name} avatarUrl={corretor.avatar_url} />;
+  if (availability === 'draft' || (availability === 'draft_owner' && isViewingAsCustomer())) {
+    return <StorefrontUnderConstruction name={corretor.name} avatarUrl={corretor.avatar_url} ownerPreview={availability === 'draft_owner'} />;
   }
 
   logCategoryOperation('CORRETOR_PAGE_RENDER', {

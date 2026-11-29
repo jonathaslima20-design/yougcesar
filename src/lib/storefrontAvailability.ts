@@ -54,3 +54,12 @@ export function getStorefrontAvailability(store: StoreForAvailability): Storefro
   }
   return 'live';
 }
+
+export const VIEW_AS_CUSTOMER_PARAM = 'ver';
+export const VIEW_AS_CUSTOMER_VALUE = 'cliente';
+
+/** The owner asked to see their draft store the way a visitor does (`?ver=cliente`). */
+export function isViewingAsCustomer(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get(VIEW_AS_CUSTOMER_PARAM) === VIEW_AS_CUSTOMER_VALUE;
+}

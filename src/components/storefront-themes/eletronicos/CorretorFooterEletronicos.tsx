@@ -4,6 +4,7 @@ import { getWhatsAppContactUrl, cn } from '@/lib/utils';
 import { generateWhatsAppMessage } from '@/lib/i18n';
 import { withStorefrontFooterUtm } from '@/lib/referralUtils';
 import { useStorefrontTheme } from '@/contexts/StorefrontThemeContext';
+import { isWizardPreviewFrame } from '@/lib/wizardPreview';
 import type { StorefrontPageBodyProps } from '@/components/storefront-themes/types';
 
 type FooterProps = Pick<StorefrontPageBodyProps, 'corretor' | 'language' | 'currency' | 'filterMetadata' | 'filters' | 'onFiltersChange'>;
@@ -49,6 +50,8 @@ const VITRINETURBO_URL = 'https://vitrineturbo.com/';
 
 /** Platform credit — "VitrineTurbo" itself links out to the landing page. */
 function CreatedWithCredit({ storeSlug, className }: { storeSlug?: string; className?: string }) {
+  // Not inside the setup wizard's phone preview: there it's the merchant's store only.
+  if (isWizardPreviewFrame()) return null;
   return (
     <p className={cn('text-xs opacity-60', className)}>
       Criado com{' '}

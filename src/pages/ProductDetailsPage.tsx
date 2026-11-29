@@ -38,7 +38,7 @@ import ProductDetailsHeaderEletronicos from '@/components/storefront-themes/elet
 import ProductBreadcrumbEletronicos from '@/components/storefront-themes/eletronicos/ProductBreadcrumbEletronicos';
 import CorretorFooterEletronicos from '@/components/storefront-themes/eletronicos/CorretorFooterEletronicos';
 import type { ProductVariantStock } from '@/types';
-import { getStorefrontAvailability } from '@/lib/storefrontAvailability';
+import { getStorefrontAvailability, isViewingAsCustomer } from '@/lib/storefrontAvailability';
 import { OwnerDraftBar, StorefrontUnavailable, StorefrontUnderConstruction } from '@/components/corretor/StorefrontAvailabilityScreens';
 
 interface ProductDetailsPageProps {
@@ -352,8 +352,8 @@ export default function ProductDetailsPage({ customDomainSlug }: ProductDetailsP
   if (storefrontAvailability === 'unavailable') {
     return <StorefrontUnavailable />;
   }
-  if (storefrontAvailability === 'draft') {
-    return <StorefrontUnderConstruction name={corretor.name} avatarUrl={corretor.avatar_url} />;
+  if (storefrontAvailability === 'draft' || (storefrontAvailability === 'draft_owner' && isViewingAsCustomer())) {
+    return <StorefrontUnderConstruction name={corretor.name} avatarUrl={corretor.avatar_url} ownerPreview={storefrontAvailability === 'draft_owner'} />;
   }
 
   // Create array of images, ensuring no duplicates
