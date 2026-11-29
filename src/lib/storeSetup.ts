@@ -4,8 +4,8 @@ import { deriveColorsFromBase, getContrastTextColor } from '@/utils/colorUtils';
 
 /**
  * Helpers for the store setup wizard (/dashboard/criar-vitrine): store link,
- * segment suggestions, ready-made covers, automatic cover crops, a color taken
- * from the logo, and saving that color through the existing appearance system.
+ * segment suggestions, automatic cover crops, a color taken from the logo, and
+ * storefront color schemes saved through the existing appearance system.
  */
 
 export const SETUP_WIZARD_STEP = 'setup_wizard';
@@ -48,8 +48,6 @@ export interface StoreSegment {
   label: string;
   bios: string[];
   categories: string[];
-  /** Ready-made covers: two-color gradients drawn on a canvas, no stock photos. */
-  covers: [string, string][];
 }
 
 export const STORE_SEGMENTS: StoreSegment[] = [
@@ -57,43 +55,36 @@ export const STORE_SEGMENTS: StoreSegment[] = [
     id: 'moda', label: 'Moda',
     bios: ['Moda feminina com entrega para todo o Brasil.', 'Peças novas toda semana. Peça pelo WhatsApp.', 'Roupas com caimento perfeito e preço justo.'],
     categories: ['Vestidos', 'Blusas', 'Calças', 'Conjuntos'],
-    covers: [['#e8d9cf', '#a77b6b'], ['#f3efe8', '#cdbda4'], ['#1f2326', '#4f5a5e'], ['#f6dfe4', '#d9a0ad']],
   },
   {
     id: 'acessorios', label: 'Acessórios',
     bios: ['Semijoias com garantia. Enviamos para todo o Brasil.', 'Acessórios que completam o seu look.', 'Peças exclusivas a pronta entrega.'],
     categories: ['Colares', 'Brincos', 'Anéis', 'Pulseiras'],
-    covers: [['#ead6cc', '#8f5a55'], ['#f4efe6', '#d9cbb3'], ['#1f2a2e', '#47595c'], ['#fbe3e8', '#e7a9b8']],
   },
   {
     id: 'beleza', label: 'Beleza',
     bios: ['Cosméticos originais com envio rápido.', 'Cuidado com a pele e o cabelo, do jeito certo.', 'Maquiagem e skincare das melhores marcas.'],
     categories: ['Skincare', 'Maquiagem', 'Cabelos', 'Perfumes'],
-    covers: [['#f7e4e1', '#d69a92'], ['#eef1ea', '#b7c4ad'], ['#f4ece4', '#c9a98f'], ['#2a2226', '#6b4b58']],
   },
   {
     id: 'casa', label: 'Casa e decoração',
     bios: ['Deixe sua casa com a sua cara.', 'Decoração e utilidades com entrega para todo o Brasil.', 'Itens selecionados para cada cantinho da casa.'],
     categories: ['Decoração', 'Cozinha', 'Cama e banho', 'Organização'],
-    covers: [['#ece6dc', '#b9a68a'], ['#e3ebe6', '#93ad9f'], ['#f2eee9', '#cfc2b2'], ['#24282a', '#5b6266']],
   },
   {
     id: 'alimentos', label: 'Alimentos',
     bios: ['Feito com carinho, entregue fresquinho.', 'Encomendas pelo WhatsApp. Entregamos na sua região.', 'Sabor caseiro para o seu dia a dia.'],
     categories: ['Doces', 'Salgados', 'Bebidas', 'Kits'],
-    covers: [['#f6e7d4', '#d89b5b'], ['#f1e9df', '#b98c6a'], ['#eef2e6', '#a7b98b'], ['#2b211c', '#6e4b38']],
   },
   {
     id: 'eletronicos', label: 'Eletrônicos',
     bios: ['Eletrônicos e acessórios com garantia.', 'Tecnologia com o melhor preço e envio rápido.', 'Produtos originais e suporte de verdade.'],
     categories: ['Celulares', 'Fones', 'Acessórios', 'Informática'],
-    covers: [['#1d232b', '#3e5165'], ['#e6ebf1', '#9fb1c6'], ['#14181c', '#2f3a44'], ['#eef0f2', '#b8c0c8']],
   },
   {
     id: 'outros', label: 'Outro',
     bios: ['Confira nossos produtos e peça pelo WhatsApp.', 'Qualidade e atendimento de perto.', 'Novidades toda semana. Fale com a gente.'],
     categories: ['Destaques', 'Novidades', 'Mais vendidos', 'Promoções'],
-    covers: [['#ecebe7', '#b5b1a7'], ['#e7ecef', '#a4b3bd'], ['#f3ece4', '#c7ab90'], ['#202224', '#4c5054']],
   },
 ];
 
@@ -110,40 +101,6 @@ function canvasToBlob(canvas: HTMLCanvasElement, type = 'image/jpeg', quality = 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Falha ao gerar imagem'))), type, quality);
   });
-}
-
-function drawReadyCover(ctx: CanvasRenderingContext2D, w: number, h: number, [from, to]: [string, string]) {
-  const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, from);
-  g.addColorStop(1, to);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  // Soft light and two thin arcs: texture without competing with the logo on top.
-  const r = Math.max(w, h);
-  const glow = ctx.createRadialGradient(w * 0.25, h * 0.2, 0, w * 0.25, h * 0.2, r * 0.6);
-  glow.addColorStop(0, 'rgba(255,255,255,0.35)');
-  glow.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.lineWidth = Math.max(2, Math.round(Math.min(w, h) * 0.004));
-  ctx.beginPath();
-  ctx.arc(w * 0.78, h * 0.35, Math.min(w, h) * 0.42, Math.PI * 0.6, Math.PI * 1.9);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(w * 0.78, h * 0.35, Math.min(w, h) * 0.3, Math.PI * 0.8, Math.PI * 2.1);
-  ctx.stroke();
-}
-
-export async function renderReadyCover(colors: [string, string]): Promise<{ mobile: Blob; desktop: Blob }> {
-  const make = async ({ width, height }: { width: number; height: number }) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    drawReadyCover(canvas.getContext('2d')!, width, height, colors);
-    return canvasToBlob(canvas);
-  };
-  return { mobile: await make(COVER_MOBILE), desktop: await make(COVER_DESKTOP) };
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -184,7 +141,35 @@ export async function cropPhotoToCovers(file: File): Promise<{ mobile: Blob; des
 
 // ─── Colors ───────────────────────────────────────────────────────────────────
 
-export const PRESET_COLORS = ['#0f172a', '#1f5f4a', '#b4532a', '#2f4f8f', '#7a2e4a'];
+/**
+ * Simple storefront color schemes for the wizard: page background, text, buttons
+ * and prices, plus the header/footer bands. Each one is a complete, readable
+ * combination, so picking any of them can't produce an illegible vitrine.
+ */
+export interface StorePalette {
+  id: string;
+  label: string;
+  bg: string;
+  text: string;
+  button: string;
+  border: string;
+  /** Header, menu, top bar and footer band. */
+  band: string;
+}
+
+export const STORE_PALETTES: StorePalette[] = [
+  { id: 'classico', label: 'Clássico', bg: '#ffffff', text: '#0a0a0a', button: '#0f172a', border: '#e4e4e7', band: '#171717' },
+  { id: 'areia', label: 'Areia', bg: '#faf6f0', text: '#2b2118', button: '#8a5a3c', border: '#eadfd2', band: '#2b2118' },
+  { id: 'rose', label: 'Rosé', bg: '#fdf7f8', text: '#2a1a1f', button: '#a8466a', border: '#f0dde3', band: '#3a1f2a' },
+  { id: 'verde', label: 'Verde', bg: '#f6faf7', text: '#14261c', button: '#1f6b4a', border: '#dbe8df', band: '#14261c' },
+  { id: 'azul', label: 'Azul', bg: '#f5f8fc', text: '#0f1d33', button: '#2457a6', border: '#dbe4f0', band: '#0f1d33' },
+  { id: 'noite', label: 'Noite', bg: '#111113', text: '#f4f4f5', button: '#f4f4f5', border: '#2a2a2e', band: '#000000' },
+];
+
+/** "Da sua logo": the classic scheme with buttons and prices in the logo's color. */
+export function logoPalette(color: string): StorePalette {
+  return { ...STORE_PALETTES[0], id: 'logo', label: 'Da sua logo', button: color };
+}
 
 function toHex(r: number, g: number, b: number) {
   return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -232,11 +217,11 @@ export async function dominantLogoColor(src: string): Promise<string | null> {
 }
 
 /**
- * Sets the store's main color (buttons, prices, badges) on the active theme's
- * appearance row, deriving the dependent colors the same way the full editor does.
- * `null` goes back to the theme's default colors.
+ * Applies a color scheme to the active theme's appearance row, deriving the
+ * dependent colors (cards, muted text, badges) the same way the full editor does.
+ * Fonts, radii and everything else in the row stay as they are.
  */
-export async function saveStoreColor(userId: string, themeId: StorefrontThemeId, color: string | null): Promise<boolean> {
+export async function saveStorePalette(userId: string, themeId: StorefrontThemeId, palette: StorePalette): Promise<boolean> {
   const { data: existing, error: fetchError } = await supabase
     .from('storefront_appearance')
     .select('*')
@@ -245,14 +230,24 @@ export async function saveStoreColor(userId: string, themeId: StorefrontThemeId,
     .maybeSingle();
   if (fetchError) return false;
 
-  const base: StorefrontAppearance = { ...DEFAULT_APPEARANCE, theme_id: themeId, ...(existing as StorefrontAppearance | null) };
-  const button = color || DEFAULT_APPEARANCE.button_bg_color;
-  const accent = color || DEFAULT_APPEARANCE.accent_color;
+  const bandText = getContrastTextColor(palette.band);
   const next: Partial<StorefrontAppearance> = {
-    button_bg_color: button,
-    button_text_color: color ? getContrastTextColor(button) : DEFAULT_APPEARANCE.button_text_color,
-    accent_color: accent,
-    ...deriveColorsFromBase(base.bg_color, base.text_color, button, accent, base.border_color),
+    bg_color: palette.bg,
+    text_color: palette.text,
+    icon_color: palette.text,
+    button_bg_color: palette.button,
+    button_text_color: getContrastTextColor(palette.button),
+    accent_color: palette.button,
+    // border_color comes from deriveColorsFromBase below (same value).
+    header_bg_color: palette.band,
+    header_text_color: bandText,
+    nav_bg_color: palette.band,
+    nav_text_color: bandText,
+    topbar_bg_color: palette.band,
+    topbar_text_color: bandText,
+    footer_bg_color: palette.band,
+    footer_text_color: bandText,
+    ...deriveColorsFromBase(palette.bg, palette.text, palette.button, palette.button, palette.border),
   };
 
   const now = new Date().toISOString();
@@ -264,7 +259,7 @@ export async function saveStoreColor(userId: string, themeId: StorefrontThemeId,
       .eq('theme_id', themeId);
     return !error;
   }
-  const payload: Record<string, unknown> = { ...base, ...next, user_id: userId, theme_id: themeId, updated_at: now };
+  const payload: Record<string, unknown> = { ...DEFAULT_APPEARANCE, theme_id: themeId, ...next, user_id: userId, updated_at: now };
   delete payload.id;
   const { error } = await supabase.from('storefront_appearance').insert(payload);
   return !error;

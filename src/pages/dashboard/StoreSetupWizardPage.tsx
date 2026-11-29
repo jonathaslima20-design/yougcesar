@@ -25,18 +25,19 @@ import { sanitizeCategoryName } from '@/lib/categoryUtils';
 import { formatCurrencyI18n, type SupportedCurrency, type SupportedLanguage } from '@/lib/i18n';
 import { cn, getInitials } from '@/lib/utils';
 import { getSubscriberAccess } from '@/lib/subscriptionAccess';
+import { DEFAULT_COVER_URL } from '@/lib/placeholders';
 import { postWizardPreviewPatch, wizardPreviewUrl, type WizardPreviewPatch } from '@/lib/wizardPreview';
 import { trackSetupWizardCompleted } from '@/lib/setupFunnelTracking';
 import {
-  PRESET_COLORS,
+  STORE_PALETTES,
+  logoPalette,
   STORE_SEGMENTS,
   checkSlug,
   cropPhotoToCovers,
   dominantLogoColor,
   getSegment,
   markStoreReady,
-  renderReadyCover,
-  saveStoreColor,
+  saveStorePalette,
   skipSetupWizard,
   slugify,
   type SlugCheck,
@@ -59,7 +60,7 @@ interface SavedProgress {
   step: number;
   segment: string;
   color: string | null;
-  cover: number | 'own' | null;
+  cover: 'own' | null;
   productDone: boolean;
 }
 
@@ -124,10 +125,9 @@ export default function StoreSetupWizardPage() {
   const [productDone, setProductDone] = useState(!!saved.productDone);
 
   // Step 4 — cover and colors
-  const [cover, setCover] = useState<number | 'own' | null>(saved.cover ?? null);
-  const [color, setColor] = useState<string | null>(saved.color ?? null);
-  const [customColor, setCustomColor] = useState('#7a2e4a');
-  const customColorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [cover, setCover] = useState<'own' | null>(saved.cover === 'own' ? 'own' : null);
+  // Storefront color scheme (palette id); null = untouched, theme defaults.
+  const [paletteId, setPaletteId] = useState<string | null>(saved.color ?? null);
 
   // Preview
   const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -152,8 +152,8 @@ export default function StoreSetupWizardPage() {
 
   useEffect(() => {
     if (!userId) return;
-    writeProgress(userId, { step, segment: segmentId, color, cover, productDone });
-  }, [userId, step, segmentId, color, cover, productDone]);
+    writeProgress(userId, { step, segment: segmentId, color: paletteId, cover, productDone });
+  }, [userId, step, segmentId, paletteId, cover, productDone]);
 
   // Suggest the store link from the name until the merchant edits it.
   useEffect(() => {
@@ -190,10 +190,8 @@ export default function StoreSetupWizardPage() {
     };
   }, [avatarUrl]);
 
-  const colorOptions = useMemo(() => {
-    const list = logoColor ? [logoColor, ...PRESET_COLORS.filter((c) => c !== logoColor)] : PRESET_COLORS;
-    return list.slice(0, 5);
-  }, [logoColor]);
+  // "Da sua logo" first when the logo has a clear color, then the ready schemes.
+  const palettes = useMemo(() => (logoColor ? [logoPalette(logoColor), ...STORE_PALETTES] : STORE_PALETTES), [logoColor]);
 
   const themeId = user?.active_storefront_theme_id || 'padrao';
 
@@ -383,20 +381,6 @@ export default function StoreSetupWizardPage() {
     reloadPreview();
   };
 
-  const pickReadyCover = async (index: number) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await applyCovers(await renderReadyCover(segment.covers[index]));
-      setCover(index);
-    } catch (err) {
-      console.error('Ready cover failed:', err);
-      toast.error('Não foi possível aplicar a capa.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const onOwnCoverPicked = async (file: File | undefined) => {
     if (!file || busy) return;
     if (file.size > 10 * 1024 * 1024) return toast.error('A foto deve ter no máximo 10MB.');
@@ -412,27 +396,22 @@ export default function StoreSetupWizardPage() {
     }
   };
 
-  const pickColor = async (value: string | null) => {
+  const pickPalette = async (id: string) => {
     if (busy) return;
+    const palette = palettes.find((p) => p.id === id);
+    if (!palette) return;
     setBusy(true);
     try {
-      const ok = await saveStoreColor(userId, themeId, value);
+      const ok = await saveStorePalette(userId, themeId, palette);
       if (!ok) throw new Error('save failed');
-      setColor(value);
+      setPaletteId(id);
       reloadPreview();
     } catch {
-      toast.error('Não foi possível aplicar a cor.');
+      toast.error('Não foi possível aplicar as cores.');
     } finally {
       setBusy(false);
     }
   };
-
-  // Every store gets a cover: entering the cover step with none applies the first ready one.
-  useEffect(() => {
-    if (step !== 3 || !userId || cover !== null || user?.cover_url_mobile) return;
-    pickReadyCover(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, userId]);
 
   if (!user) return null;
 
@@ -599,76 +578,48 @@ export default function StoreSetupWizardPage() {
             )}
 
             {step === 3 && (
-              <StepFrame title="Escolha a capa da sua vitrine" subtitle="É a primeira coisa que seu cliente vê.">
-                <div className="flex items-center gap-4 rounded-xl border border-dashed p-4">
-                  <div className="h-12 w-12 shrink-0 rounded-lg bg-muted" style={user.cover_url_mobile ? { backgroundImage: `url(${user.cover_url_mobile})`, backgroundSize: 'cover' } : undefined} />
+              <StepFrame title="Capa e cores da vitrine" subtitle="A capa é a primeira coisa que seu cliente vê. As cores, se quiser, deixam a loja com a sua cara.">
+                <div className="flex flex-col gap-4 rounded-xl border border-dashed p-4 sm:flex-row sm:items-center">
+                  <img
+                    src={user.cover_url_mobile || DEFAULT_COVER_URL}
+                    alt=""
+                    className="aspect-[960/860] w-28 shrink-0 rounded-xl object-cover"
+                  />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">Enviar minha foto</p>
-                    <p className="text-sm text-muted-foreground">Cortamos sozinhos para celular e computador.</p>
+                    <p className="font-medium">{cover === 'own' || user.cover_url_mobile ? 'Sua foto de capa' : 'Enviar foto de capa'}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Cortamos sozinhos para celular e computador. Sem foto, a vitrine usa esta capa cinza neutra.
+                    </p>
                   </div>
                   <FilePickButton accept="image/*" onPick={onOwnCoverPicked} disabled={busy}>
                     <Upload className="mr-1.5 h-4 w-4" />
-                    Enviar
+                    {user.cover_url_mobile ? 'Trocar' : 'Enviar'}
                   </FilePickButton>
                 </div>
-                <div className="flex flex-col gap-2">
-                  <p className="font-mono text-[11px] uppercase tracking-tight text-muted-foreground">
-                    Ou use uma capa pronta para {segment.label.toLowerCase()}
-                  </p>
-                  <div className="grid grid-cols-4 gap-2">
-                    {segment.covers.map(([from, to], i) => (
+                <div className="flex flex-col gap-3 border-t border-dashed pt-5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="font-mono text-[11px] uppercase tracking-tight text-muted-foreground">Cores da vitrine · opcional</p>
+                    {!paletteId && <span className="text-xs text-muted-foreground">Sem escolher, fica no Clássico</span>}
+                  </div>
+                  <p className="-mt-1 text-sm text-muted-foreground">Fundo, textos, botões e preços da sua loja. Dá para ajustar com mais detalhes depois em Aparência.</p>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {palettes.map((p) => (
                       <button
-                        key={i}
+                        key={p.id}
                         type="button"
                         disabled={busy}
-                        onClick={() => pickReadyCover(i)}
-                        aria-label={`Capa pronta ${i + 1}`}
+                        onClick={() => pickPalette(p.id)}
+                        aria-pressed={paletteId === p.id}
                         className={cn(
-                          'aspect-[960/860] rounded-xl border-2 transition',
-                          cover === i ? 'border-foreground' : 'border-transparent hover:border-border'
+                          'flex flex-col gap-1.5 rounded-xl border-2 p-1.5 text-left transition',
+                          paletteId === p.id ? 'border-foreground' : 'border-transparent hover:border-border'
                         )}
-                        style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
-                      />
+                      >
+                        <PaletteSwatch palette={p} />
+                        <span className="px-0.5 text-xs font-medium">{p.label}</span>
+                      </button>
                     ))}
                   </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-dashed pt-4 text-sm text-muted-foreground">
-                  <span>Cores</span>
-                  {colorOptions.map((c, i) => (
-                    <button
-                      key={c}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => pickColor(c)}
-                      aria-label={i === 0 && logoColor ? 'Cor da sua logo' : `Cor ${c}`}
-                      title={i === 0 && logoColor ? 'Da sua logo' : undefined}
-                      className={cn(
-                        'h-5 w-5 rounded-full border-2 border-background ring-1 transition',
-                        color === c ? 'ring-2 ring-foreground' : 'ring-border'
-                      )}
-                      style={{ background: c }}
-                    />
-                  ))}
-                  {logoColor && <span className="text-xs">a primeira vem da sua logo</span>}
-                  <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs underline underline-offset-2 hover:text-foreground">
-                    Personalizar
-                    <input
-                      type="color"
-                      className="sr-only"
-                      value={customColor}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setCustomColor(value);
-                        if (customColorTimer.current) clearTimeout(customColorTimer.current);
-                        customColorTimer.current = setTimeout(() => pickColor(value), 600);
-                      }}
-                    />
-                  </label>
-                  {color && (
-                    <button type="button" onClick={() => pickColor(null)} className="text-xs underline underline-offset-2 hover:text-foreground">
-                      Usar padrão
-                    </button>
-                  )}
                 </div>
               </StepFrame>
             )}
@@ -730,7 +681,7 @@ export default function StoreSetupWizardPage() {
               {isDraft ? `${user.name} já existe. Falta seus clientes verem.` : `${user.name} já está no ar.`}
             </h1>
             <ul className="flex flex-col gap-2 text-sm">
-              <ReadyItem done={!!user.cover_url_mobile}>Capa, logo e frase da loja</ReadyItem>
+              <ReadyItem done={!!(user.avatar_url || user.bio)}>Logo e frase da loja</ReadyItem>
               <ReadyItem done={!!user.whatsapp}>WhatsApp para receber pedidos</ReadyItem>
               <ReadyItem done={productDone}>Primeiro produto na vitrine</ReadyItem>
             </ul>
@@ -856,6 +807,23 @@ function ReadyItem({ done, children }: { done: boolean; children: React.ReactNod
       </span>
       {children}
     </li>
+  );
+}
+
+/** Miniature of a storefront in a color scheme: header band, text lines, a product and its button. */
+function PaletteSwatch({ palette }: { palette: { bg: string; text: string; button: string; border: string; band: string } }) {
+  return (
+    <span className="block overflow-hidden rounded-lg border" style={{ background: palette.bg, borderColor: palette.border }} aria-hidden="true">
+      <span className="block h-2.5" style={{ background: palette.band }} />
+      <span className="flex flex-col gap-1 p-2">
+        <span className="h-1.5 w-3/5 rounded-full" style={{ background: palette.text, opacity: 0.85 }} />
+        <span className="h-1 w-2/5 rounded-full" style={{ background: palette.text, opacity: 0.35 }} />
+        <span className="mt-1 flex items-center justify-between gap-1">
+          <span className="h-1.5 w-1/3 rounded-full" style={{ background: palette.button }} />
+          <span className="h-3.5 w-8 rounded" style={{ background: palette.button }} />
+        </span>
+      </span>
+    </span>
   );
 }
 
