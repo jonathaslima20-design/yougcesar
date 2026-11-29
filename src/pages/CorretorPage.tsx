@@ -8,6 +8,7 @@ import { resolveStorefrontThemeId } from '@/lib/platformThemeSettings';
 import { rememberStorefrontTheme } from '@/lib/storefrontThemeHint';
 import { getOwnerPreviewTheme } from '@/lib/storefrontPreview';
 import { getStorefrontAvailability } from '@/lib/storefrontAvailability';
+import { isWizardPreviewFrame, useWizardPreviewPatch } from '@/lib/wizardPreview';
 import { OwnerDraftBar, StorefrontUnavailable, StorefrontUnderConstruction } from '@/components/corretor/StorefrontAvailabilityScreens';
 import { useStoreScopedCart } from '@/contexts/CartContext';
 import { STOREFRONT_THEME_OPTIONS } from '@/lib/appearanceDefaults';
@@ -68,7 +69,11 @@ export default function CorretorPage({ customDomainSlug }: CorretorPageProps = {
   const pageSize = 100;
 
   // Load corretor data
-  const { corretor, loading: corretorLoading, error: corretorError, preloadedAppearance } = useCorretorData({ slug });
+  const { corretor: loadedCorretor, loading: corretorLoading, error: corretorError, preloadedAppearance } = useCorretorData({ slug });
+  // Inside the setup wizard's preview iframe, unsaved fields typed in the wizard
+  // are shown immediately (see lib/wizardPreview.ts); everywhere else this is a no-op.
+  const corretor = useWizardPreviewPatch(loadedCorretor);
+  const inWizardPreview = isWizardPreviewFrame();
   // Entering this store empties a cart left from another store.
   useStoreScopedCart(corretor?.id);
   const { settings: platformThemeSettings, loading: platformThemeLoading } = usePlatformThemeSettings();
@@ -574,7 +579,7 @@ export default function CorretorPage({ customDomainSlug }: CorretorPageProps = {
       themeId={storefrontThemeId}
       preloadedAppearance={preloadedAppearance}
     >
-      {availability === 'draft_owner' && <OwnerDraftBar />}
+      {availability === 'draft_owner' && !inWizardPreview && <OwnerDraftBar />}
       {previewThemeId && previewThemeId !== activeThemeId && (
         <div className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-2 text-center text-sm text-amber-900 border-b border-amber-300">
           <span>

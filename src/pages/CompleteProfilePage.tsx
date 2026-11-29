@@ -104,7 +104,7 @@ export default function CompleteProfilePage() {
       trackLead(pendingAuth.email);
       await refreshUser();
       toast.success('Cadastro concluído com sucesso!');
-      navigate('/dashboard');
+      navigate('/dashboard/criar-vitrine');
     } catch (error: any) {
       toast.error(error.message || 'Erro ao concluir cadastro');
     } finally {

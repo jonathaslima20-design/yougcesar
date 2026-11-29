@@ -5,7 +5,7 @@ import { getStoredUser, isAuthenticated } from '@/lib/auth/simpleAuth';
  *
  * - `live`: the store is open to everyone.
  * - `draft_owner`: the store has never been paid for (plan_status 'inactive'), and the
- *   viewer is its own logged-in owner. They see the real storefront plus a "rascunho"
+ *   viewer is its own logged-in owner (or an admin). They see the real storefront plus a "rascunho"
  *   bar, so they can build the store before paying ("pague para publicar").
  * - `draft`: same store, seen by anyone else. It shows "Loja em construção" instead
  *   of the catalog, so an unpaid store can't take orders or be shared.
@@ -33,7 +33,9 @@ function isSubscriptionOverdue(store: StoreForAvailability): boolean {
 export function isStoreOwnerViewing(storeOwnerId: string | null | undefined): boolean {
   if (typeof window === 'undefined' || !storeOwnerId) return false;
   if (!isAuthenticated()) return false;
-  return getStoredUser()?.id === storeOwnerId;
+  const viewer = getStoredUser();
+  // Admins see draft stores too (support, Admin › Lojas em rascunho).
+  return viewer?.id === storeOwnerId || viewer?.role === 'admin';
 }
 
 export function getStorefrontAvailability(store: StoreForAvailability): StorefrontAvailability {

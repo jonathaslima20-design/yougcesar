@@ -124,6 +124,7 @@ export default function SettingsPage() {
                 return [
                   <button
                     key={tab}
+                    data-guide={`settings-tab-${tab}`}
                     onClick={() => tab === 'theme' ? goToThemeTab() : setActiveTab(tab)}
                     className={cn(
                       'px-3 sm:px-4 py-3 text-sm font-medium transition-all relative whitespace-nowrap',

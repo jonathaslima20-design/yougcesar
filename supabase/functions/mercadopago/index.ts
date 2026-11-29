@@ -100,15 +100,26 @@ async function resolveOfferDiscount(
   }
 
   // Signup offer's personal countdown: re-check server-side against this user's
-  // own signup date, so it can't keep being applied after that user's window closed.
+  // own window, so it can't keep being applied after it closed. The window starts
+  // when the vitrine was ready (end of the setup wizard, storefront_ready_at),
+  // falling back to the signup date for stores that never went through it.
   if (isSignupDiscount && offer.contador_horas_apos_cadastro) {
-    const { data: userRow } = await admin
+    let { data: userRow, error: userRowError } = await admin
       .from("users")
-      .select("created_at")
+      .select("created_at, storefront_ready_at")
       .eq("id", userId)
       .maybeSingle();
+    if (userRowError) {
+      // storefront_ready_at not migrated yet on this database: signup date only.
+      ({ data: userRow } = await admin
+        .from("users")
+        .select("created_at")
+        .eq("id", userId)
+        .maybeSingle());
+    }
     if (!userRow) return null;
-    const deadline = new Date(userRow.created_at).getTime() + offer.contador_horas_apos_cadastro * 60 * 60 * 1000;
+    const windowStart = (userRow as { storefront_ready_at?: string | null }).storefront_ready_at || userRow.created_at;
+    const deadline = new Date(windowStart).getTime() + offer.contador_horas_apos_cadastro * 60 * 60 * 1000;
     if (Date.now() > deadline) return null;
   }
 

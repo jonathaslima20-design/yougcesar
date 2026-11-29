@@ -13,6 +13,8 @@ import PlanUsageIndicator from '@/components/dashboard/PlanUsageIndicator';
 import { getPendingOrderCount } from '@/lib/orderService';
 import { logAffiliateTeaserEvent } from '@/lib/affiliateUtils';
 import { useIsDraftStore } from '@/components/dashboard/DraftStoreBanner';
+import { useOnboarding } from '@/hooks/useOnboarding';
+import { ProgressRing } from '@/components/dashboard/OnboardingChecklist';
 
 export default function DashboardSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -123,6 +125,7 @@ export default function DashboardSidebar() {
               isExpanded
               onClick={() => isMobile && toggleMobileSidebar()}
             />
+            <GuideNavItem onClick={() => isMobile && toggleMobileSidebar()} />
             <InkNavItem
               name="Relatórios"
               href="/dashboard/reports"
@@ -505,5 +508,27 @@ function InkGroupItem({ label, icon: Icon, isGroupActive, isOpen, onToggle, item
         </div>
       )}
     </div>
+  );
+}
+
+/** "Primeiros passos" progress in the menu, while the guide has tasks left. */
+function GuideNavItem({ onClick }: { onClick?: () => void }) {
+  const { isVisible, loading, completedCount, totalSteps, progressPercent } = useOnboarding();
+  const location = useLocation();
+  if (loading || !isVisible) return null;
+  const isActive = location.pathname === '/dashboard';
+  return (
+    <NavLink
+      to="/dashboard"
+      onClick={onClick}
+      className={cn(
+        'flex flex-row items-center gap-3 py-2 px-3 text-[15px] tracking-tight transition-colors duration-150',
+        isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+      )}
+    >
+      <ProgressRing value={progressPercent} size={19} stroke={2.5} />
+      <span className="flex-1 whitespace-nowrap">Primeiros passos</span>
+      <span className="font-mono text-[11px] tabular-nums">{completedCount}/{totalSteps}</span>
+    </NavLink>
   );
 }

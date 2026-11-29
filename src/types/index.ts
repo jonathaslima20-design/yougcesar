@@ -92,6 +92,8 @@ export interface User {
   last_login_at?: string;
   login_count?: number;
   onboarding_completed_steps?: string[];
+  /** End of the setup wizard (/dashboard/criar-vitrine); starts the welcome-offer countdown. */
+  storefront_ready_at?: string | null;
   onboarding_dismissed?: boolean;
   onboarding_storefront_viewed?: boolean;
 }
@@ -118,7 +120,8 @@ export type ActivityAction =
   | 'payment.pix_generated'
   | 'payment.card_form_started'
   | 'referral.copy_link'
-  | 'referral.copy_code';
+  | 'referral.copy_code'
+  | 'setup.wizard_completed';
 
 export interface ActivityLog {
   id: string;

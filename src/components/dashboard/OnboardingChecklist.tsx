@@ -1,157 +1,130 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Check, ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscriptionModal } from '@/contexts/SubscriptionModalContext';
-import { useOnboarding, type OnboardingStepId } from '@/hooks/useOnboarding';
-import { Progress } from '@/components/ui/progress';
+import { useOnboarding, type OnboardingStep } from '@/hooks/useOnboarding';
 import { Button } from '@/components/ui/button';
-import {
-  User,
-  Package,
-  Eye,
-  Share2,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Rocket,
-  Crown,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
-const STEP_ICONS: Record<OnboardingStepId, typeof User> = {
-  profile: User,
-  first_product: Package,
-  view_storefront: Eye,
-  share: Share2,
-  upgrade: Crown,
-};
+function storeUrlFor(user: { custom_domain?: string | null; slug?: string | null }) {
+  return user.custom_domain ? `https://${user.custom_domain}` : `https://vitrineturbo.com/${user.slug}`;
+}
 
+/** Circular progress, also used in the sidebar. */
+export function ProgressRing({ value, size = 44, stroke = 4, label }: { value: number; size?: number; stroke?: number; label?: string }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-border" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - value / 100)}
+          className="stroke-foreground transition-[stroke-dashoffset] duration-500"
+        />
+      </svg>
+      {label && <span className="absolute font-mono text-[10px] font-medium tabular-nums">{label}</span>}
+    </span>
+  );
+}
+
+/**
+ * "Primeiros passos" on the dashboard: one task at a time is highlighted, each
+ * opens the screen that does it (and points at the exact button, see GuideTip),
+ * finished tasks tick themselves, and each newly finished one gets a short cheer.
+ */
 export function OnboardingChecklist() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { openModal } = useSubscriptionModal();
-  const {
-    steps,
-    completedCount,
-    totalSteps,
-    progressPercent,
-    isVisible,
-    isDismissed,
-    allPracticalStepsDone,
-    loading,
-    completeStep,
-    toggleDismissed,
-  } = useOnboarding();
+  const { steps, phase, completedCount, totalSteps, progressPercent, isVisible, isDismissed, allPracticalStepsDone, loading, completeStep, toggleDismissed } =
+    useOnboarding();
 
-  const [showConfetti, setShowConfetti] = useState(false);
-  const [prevPracticalDone, setPrevPracticalDone] = useState(false);
-
+  // Cheer only for tasks finished during this visit, not for ones already done.
+  const doneRef = useRef<Set<string> | null>(null);
+  const [cheering, setCheering] = useState(false);
   useEffect(() => {
-    if (allPracticalStepsDone && !prevPracticalDone) {
-      setShowConfetti(true);
-      const timer = setTimeout(() => setShowConfetti(false), 4000);
-      return () => clearTimeout(timer);
-    }
-    setPrevPracticalDone(allPracticalStepsDone);
-  }, [allPracticalStepsDone, prevPracticalDone]);
-
-  if (loading || !isVisible) return null;
-
-  const handleStepAction = async (stepId: OnboardingStepId) => {
-    switch (stepId) {
-      case 'profile':
-        navigate('/dashboard/settings');
-        break;
-
-      case 'first_product':
-        navigate('/dashboard/products/new');
-        break;
-
-      case 'view_storefront': {
-        if (!user?.slug) {
-          navigate('/dashboard/settings');
-          return;
-        }
-        const storeUrl = user.custom_domain
-          ? `https://${user.custom_domain}`
-          : `https://vitrineturbo.com/${user.slug}`;
-        window.open(storeUrl, '_blank');
-        await completeStep('view_storefront');
-        break;
+    if (loading) return;
+    const doneNow = new Set(steps.filter((s) => s.completed).map((s) => s.id));
+    if (doneRef.current) {
+      const fresh = steps.filter((s) => s.completed && !doneRef.current!.has(s.id));
+      if (fresh.length > 0) {
+        toast.success(`Passo concluído: ${fresh[0].title}`);
+        setCheering(true);
+        setTimeout(() => setCheering(false), 2500);
       }
+    }
+    doneRef.current = doneNow;
+  }, [steps, loading]);
 
-      case 'share': {
-        if (!user?.slug) {
-          navigate('/dashboard/settings');
-          return;
+  if (loading || !isVisible || !user) return null;
+
+  const currentIndex = steps.findIndex((s) => !s.completed);
+
+  const runStep = async (step: OnboardingStep) => {
+    switch (step.id) {
+      case 'publish':
+        openModal(false);
+        return;
+      case 'instagram_bio':
+        try {
+          await navigator.clipboard.writeText(storeUrlFor(user));
+          toast.success('Link copiado! Cole na bio do seu Instagram.');
+        } catch {
+          toast.info(`Seu link: ${storeUrlFor(user)}`);
         }
-        const shareUrl = user.custom_domain
-          ? `https://${user.custom_domain}`
-          : `https://vitrineturbo.com/${user.slug}`;
-        const message = encodeURIComponent(
-          `Olá! Acesse meu catálogo digital: ${shareUrl}`
-        );
+        return;
+      case 'share': {
+        const message = encodeURIComponent(`Olá! Conheça minha vitrine: ${storeUrlFor(user)}`);
         window.open(`https://wa.me/?text=${message}`, '_blank');
         await completeStep('share');
-        break;
+        return;
       }
-
-      case 'upgrade':
-        openModal(false);
-        await completeStep('upgrade');
-        break;
+      default:
+        if (step.href) navigate(step.href);
     }
   };
 
-  const currentStepIndex = steps.findIndex(s => !s.completed);
-
   return (
     <div className="relative">
-      {showConfetti && <ConfettiOverlay />}
-
+      {cheering && <ConfettiOverlay />}
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="rounded-xl border border-border bg-card shadow-sm overflow-hidden"
+        className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
       >
-        {/* Header */}
-        <div className="px-4 py-3 sm:px-5 sm:py-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex-shrink-0 h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Rocket className="h-5 w-5 text-primary" />
-            </div>
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <ProgressRing value={progressPercent} label={`${completedCount}/${totalSteps}`} />
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold truncate">Primeiros Passos</h3>
+              <h3 className="truncate text-sm font-semibold">
+                {phase === 'build' ? 'Primeiros passos · monte sua vitrine' : 'Primeiros passos · comece a vender'}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                {completedCount} de {totalSteps} concluídos ({progressPercent}%)
+                {allPracticalStepsDone
+                  ? 'Tudo pronto!'
+                  : currentIndex >= 0
+                  ? `Próximo: ${steps[currentIndex].title}`
+                  : `${completedCount} de ${totalSteps} concluídos`}
               </p>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={toggleDismissed}
-              title={isDismissed ? 'Expandir' : 'Minimizar'}
-            >
-              {isDismissed ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
-                <ChevronUp className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={toggleDismissed} title={isDismissed ? 'Expandir' : 'Minimizar'}>
+            {isDismissed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+          </Button>
         </div>
 
-        {/* Progress bar */}
-        <div className="px-4 sm:px-5 pb-2">
-          <Progress value={progressPercent} className="h-2" />
-        </div>
-
-        {/* Steps list */}
         <AnimatePresence initial={false}>
           {!isDismissed && (
             <motion.div
@@ -161,85 +134,62 @@ export function OnboardingChecklist() {
               transition={{ duration: 0.25 }}
               className="overflow-hidden"
             >
-              {allPracticalStepsDone && (
-                <div className="mx-4 sm:mx-5 mb-3 p-3 rounded-lg bg-primary/10 border border-primary/20">
-                  <p className="text-sm font-medium text-primary text-center">
-                    Parabéns! Você concluiu todos os passos.
-                  </p>
-                </div>
-              )}
-
-              <div className="px-4 sm:px-5 pb-4 space-y-1.5">
+              <ol className="space-y-1 px-3 pb-4 sm:px-4">
                 {steps.map((step, index) => {
-                  const Icon = STEP_ICONS[step.id];
-                  const isCurrent = index === currentStepIndex;
-
+                  const isCurrent = index === currentIndex;
                   return (
-                    <motion.div
+                    <li
                       key={step.id}
-                      layout
-                      className={`flex items-center gap-3 rounded-lg p-2.5 transition-colors ${
-                        step.completed
-                          ? 'opacity-60'
-                          : isCurrent
-                          ? 'bg-muted/80 ring-1 ring-border'
-                          : ''
-                      }`}
+                      className={cn(
+                        'flex items-center gap-3 rounded-lg p-2.5 transition-colors',
+                        isCurrent && 'bg-muted/80 ring-1 ring-border',
+                        step.completed && 'opacity-60'
+                      )}
                     >
-                      {/* Check circle */}
-                      <div
-                        className={`flex-shrink-0 h-7 w-7 rounded-full flex items-center justify-center transition-colors ${
-                          step.completed
-                            ? 'bg-primary text-primary-foreground'
-                            : 'border-2 border-muted-foreground/30'
-                        }`}
+                      <span
+                        className={cn(
+                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium',
+                          step.completed ? 'bg-foreground text-background' : 'border-2 border-muted-foreground/30 text-muted-foreground'
+                        )}
                       >
-                        {step.completed ? (
-                          <Check className="h-4 w-4" />
-                        ) : (
-                          <span className="text-xs font-medium text-muted-foreground">
-                            {index + 1}
-                          </span>
+                        {step.completed ? <Check className="h-4 w-4" /> : index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className={cn('text-sm font-medium leading-tight', step.completed && 'text-muted-foreground line-through')}>{step.title}</p>
+                        <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
+                          {step.description}
+                          {step.progress && !step.completed && ` · ${step.progress.current} de ${step.progress.target}`}
+                        </p>
+                        {step.progress && !step.completed && (
+                          <div className="mt-1.5 h-1 max-w-[180px] rounded-full bg-border">
+                            <div className="h-1 rounded-full bg-foreground" style={{ width: `${(step.progress.current / step.progress.target) * 100}%` }} />
+                          </div>
                         )}
                       </div>
-
-                      {/* Text */}
-                      <div className="flex-1 min-w-0">
-                        <p
-                          className={`text-sm font-medium leading-tight ${
-                            step.completed ? 'line-through text-muted-foreground' : ''
-                          }`}
-                        >
-                          {step.title}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-0.5 hidden sm:block">
-                          {step.description}
-                        </p>
-                      </div>
-
-                      {/* Action button */}
                       {step.completed ? (
-                        <span className="flex-shrink-0 text-xs font-medium text-primary whitespace-nowrap">
-                          Concluído
-                        </span>
+                        <span className="shrink-0 text-xs font-medium">Feito</span>
                       ) : (
-                        <Button
-                          variant={step.id === 'upgrade' ? 'default' : 'outline'}
-                          size="sm"
-                          className="flex-shrink-0 text-xs h-8"
-                          onClick={() => handleStepAction(step.id)}
-                        >
-                          <Icon className="h-3.5 w-3.5 mr-1.5" />
-                          <span className="hidden sm:inline">{step.actionLabel}</span>
-                          <span className="sm:hidden">
-                            {step.id === 'upgrade' ? 'Planos' : 'Fazer'}
-                          </span>
-                        </Button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {step.manual && step.id === 'instagram_bio' && (
+                            <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => completeStep(step.id)}>
+                              Já coloquei
+                            </Button>
+                          )}
+                          <Button
+                            variant={isCurrent || step.id === 'publish' ? 'default' : 'outline'}
+                            size="sm"
+                            className="h-8 text-xs"
+                            onClick={() => runStep(step)}
+                          >
+                            <span className="hidden sm:inline">{step.actionLabel}</span>
+                            <ArrowRight className="h-3.5 w-3.5 sm:ml-1.5" />
+                          </Button>
+                        </div>
                       )}
-                    </motion.div>
+                    </li>
                   );
                 })}
-              </div>
+              </ol>
             </motion.div>
           )}
         </AnimatePresence>
@@ -255,23 +205,17 @@ function ConfettiOverlay() {
     delay: Math.random() * 0.5,
     duration: 1.5 + Math.random() * 2,
     size: 6 + Math.random() * 6,
-    color: ['#0ea5e9', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6', '#ec4899'][
-      Math.floor(Math.random() * 6)
-    ],
+    color: ['#0ea5e9', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6', '#ec4899'][Math.floor(Math.random() * 6)],
   }));
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none z-10 rounded-xl">
+    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-xl">
       {particles.map((p) => (
         <motion.div
           key={p.id}
           initial={{ y: -10, x: `${p.x}%`, opacity: 1, scale: 1 }}
           animate={{ y: '110%', opacity: 0, scale: 0.5, rotate: 360 }}
-          transition={{
-            duration: p.duration,
-            delay: p.delay,
-            ease: 'easeIn',
-          }}
+          transition={{ duration: p.duration, delay: p.delay, ease: 'easeIn' }}
           style={{
             position: 'absolute',
             width: p.size,

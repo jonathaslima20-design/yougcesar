@@ -3,11 +3,12 @@ import { OfferFullscreen } from './OfferFullscreen';
 import { OfferModalCentral } from './OfferModalCentral';
 import { OfferBannerTop } from './OfferBannerTop';
 import { OfferSlidePanel } from './OfferSlidePanel';
+import { isWizardPreviewFrame } from '@/lib/wizardPreview';
 
 export function OfferDisplayManager() {
   const { currentOffer, dismissOffer, acceptOffer } = usePromotionalOffers();
 
-  if (!currentOffer) return null;
+  if (!currentOffer || isWizardPreviewFrame()) return null;
 
   const { offer } = currentOffer;
 

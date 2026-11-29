@@ -171,7 +171,8 @@ export default function RegisterPage() {
         trackGoogleAdsCadastro(googleAdsConfig.tagId, googleAdsConfig.cadastroId);
       }
       toast.success('Cadastro realizado com sucesso!');
-      navigate('/dashboard');
+      // Straight into the store setup wizard: build the vitrine first, choose a plan after.
+      navigate('/dashboard/criar-vitrine');
     } catch (error: any) {
       console.error('Register error:', error);
       const errorMsg = error.message || 'Erro ao realizar cadastro';

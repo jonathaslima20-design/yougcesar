@@ -94,3 +94,15 @@ export function trackPurchase(planName: string, value: number, email?: string) {
 export function trackCompleteRegistration() {
   trackPixelEvent('CompleteRegistration');
 }
+
+/**
+ * End of the store setup wizard: the merchant built their vitrine. Sent to the
+ * pixel and the Conversions API so campaigns can optimize for people who build a
+ * store, not just for signups (which "Lead" already covers).
+ */
+export function trackStorefrontReady(email?: string) {
+  const eventId = generateEventId();
+  const params = { content_name: 'vitrine_pronta' };
+  trackPixelEvent('CompleteRegistration', params, eventId);
+  sendServerEvent('CompleteRegistration', params, { email }, eventId);
+}

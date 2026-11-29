@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { X, ChevronDown, ChevronUp, ShieldCheck, ChartBar as BarChart2, Settings2, Megaphone } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { isWizardPreviewFrame } from '@/lib/wizardPreview';
 import {
   getCookiePreferences,
   acceptAll,
@@ -99,7 +100,8 @@ export default function CookieConsentBanner() {
     setPrefs((p) => ({ ...p, [key]: !p[key] }));
   }
 
-  if (!visible) return null;
+  // The setup wizard's phone preview is the storefront in an iframe: no banner there.
+  if (!visible || isWizardPreviewFrame()) return null;
 
   return (
     <>

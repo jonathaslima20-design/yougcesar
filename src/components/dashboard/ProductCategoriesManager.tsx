@@ -238,7 +238,7 @@ export default function ProductCategoriesManager() {
                   <FormControl>
                     <Input placeholder="Nome da categoria" {...field} />
                   </FormControl>
-                  <Button type="submit" disabled={saving}>
+                  <Button type="submit" disabled={saving} data-guide="new-category">
                     {saving ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     ) : (

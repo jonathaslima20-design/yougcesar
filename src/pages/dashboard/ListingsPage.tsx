@@ -452,7 +452,7 @@ export default function ListingsPage() {
                 <Plus className="h-8 w-8 text-muted-foreground/50" />
               </div>
               <p className="text-muted-foreground mb-4">Nenhum produto encontrado</p>
-              <Button onClick={() => navigate('/dashboard/products/new')} size="sm">
+              <Button onClick={() => navigate('/dashboard/products/new')} size="sm" data-guide="new-product">
                 <Plus className="h-4 w-4 mr-1.5" />
                 Criar Primeiro Produto
               </Button>

@@ -123,6 +123,8 @@ const BannerClientsPage = lazy(() => import('@/pages/admin/BannerClientsPage.tsx
 const MercadoPagoPage = lazy(() => import('@/pages/admin/MercadoPagoPage.tsx'));
 const MercadoPagoMarketplacePage = lazy(() => import('@/pages/admin/MercadoPagoMarketplacePage.tsx'));
 const OnlineSalesPage = lazy(() => import('@/pages/admin/OnlineSalesPage.tsx'));
+const DraftStoresPage = lazy(() => import('@/pages/admin/DraftStoresPage'));
+const StoreSetupWizardPage = lazy(() => import('@/pages/dashboard/StoreSetupWizardPage'));
 const LegalCenterPage = lazy(() => import('@/pages/admin/LegalCenterPage.tsx'));
 const PrivacyRequestsPage = lazy(() => import('@/pages/admin/PrivacyRequestsPage.tsx'));
 const LandingHeroPage = lazy(() => import('@/pages/admin/LandingHeroPage.tsx'));
@@ -403,6 +405,8 @@ function AppContent() {
           {/* Impressão de pedido: página própria, sem sidebar, aberta em nova aba */}
           <Route path="/dashboard/orders/:orderId/imprimir" element={<OrderPrintPage />} />
           <Route path="/dashboard/orders/imprimir-lista" element={<OrderListPrintPage />} />
+          {/* Assistente de criação da vitrine: tela própria, sem sidebar, logo após o cadastro */}
+          <Route path="/dashboard/criar-vitrine" element={<StoreSetupWizardPage />} />
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/dashboard/reports" element={<ReportsPage />} />
@@ -454,6 +458,7 @@ function AppContent() {
             <Route path="/admin/mercadopago" element={<MercadoPagoPage />} />
             <Route path="/admin/mercadopago-marketplace" element={<MercadoPagoMarketplacePage />} />
             <Route path="/admin/online-sales" element={<OnlineSalesPage />} />
+            <Route path="/admin/draft-stores" element={<DraftStoresPage />} />
             <Route path="/admin/banner-clients" element={<BannerClientsPage />} />
             <Route path="/admin/legal" element={<LegalCenterPage />} />
             <Route path="/admin/privacy-requests" element={<PrivacyRequestsPage />} />

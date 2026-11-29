@@ -131,6 +131,8 @@ export async function fetchActiveSignupDiscount(user: {
   managed_by_partner_id?: string | null;
   referred_by?: string | null;
   created_at: string;
+  /** End of the setup wizard; the countdown starts here when set (see migration 20261129100000). */
+  storefront_ready_at?: string | null;
 }): Promise<ActiveSignupDiscount | null> {
   if (isExcludedFromOffers(user)) return null;
 
@@ -148,7 +150,8 @@ export async function fetchActiveSignupDiscount(user: {
   if (!hasPercent && !hasFixed) return null;
   if (!data.contador_horas_apos_cadastro) return null;
 
-  const deadline = new Date(new Date(user.created_at).getTime() + data.contador_horas_apos_cadastro * 60 * 60 * 1000);
+  const windowStart = user.storefront_ready_at || user.created_at;
+  const deadline = new Date(new Date(windowStart).getTime() + data.contador_horas_apos_cadastro * 60 * 60 * 1000);
   if (deadline.getTime() <= Date.now()) return null; // this user's personal window already closed
 
   return {

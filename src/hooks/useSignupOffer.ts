@@ -14,14 +14,17 @@ export function useSignupOffer(shouldCheck: boolean) {
 
   useEffect(() => {
     if (!shouldCheck || !user?.id) return;
-    if (checkedForRef.current === user.id) return;
-    checkedForRef.current = user.id;
+    // Re-check when the vitrine becomes ready: that moves the countdown's start.
+    const checkKey = `${user.id}:${user.storefront_ready_at || ''}`;
+    if (checkedForRef.current === checkKey) return;
+    checkedForRef.current = checkKey;
 
     fetchActiveSignupDiscount({
       role: user.role,
       managed_by_partner_id: user.managed_by_partner_id,
       referred_by: user.referred_by,
       created_at: user.created_at,
+      storefront_ready_at: user.storefront_ready_at,
     })
       .then((discount) => {
         if (!discount) return;
