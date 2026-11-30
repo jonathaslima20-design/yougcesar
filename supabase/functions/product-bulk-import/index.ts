@@ -24,12 +24,33 @@ interface BulkImportVariant {
   quantity: number | null;
 }
 
+interface BulkImportWeightVariant {
+  label: string;
+  price: number | null;
+  discounted_price: number | null;
+  clear_discounted_price: boolean;
+}
+
+type ClearableField =
+  | "discounted_price" | "description" | "brand" | "model" | "gender"
+  | "weight_kg" | "height_cm" | "width_cm" | "length_cm";
+
+const CLEARABLE_FIELDS: ClearableField[] = [
+  "discounted_price", "description", "brand", "model", "gender",
+  "weight_kg", "height_cm", "width_cm", "length_cm",
+];
+
+type ImportMode = "upsert" | "update_only" | "create_only";
+
 interface BulkImportGroup {
   grupo_id: string;
+  // Exported product UUID — matched first, then sku.
+  product_id?: string | null;
   sku: string | null;
-  title: string;
+  // Only mandatory when the group creates a new product.
+  title: string | null;
   description: string | null;
-  price: number;
+  price: number | null;
   discounted_price: number | null;
   category: string[] | null;
   brand: string | null;
@@ -38,6 +59,7 @@ interface BulkImportGroup {
   gender: string | null;
   status: string | null;
   is_visible_on_storefront: boolean | null;
+  track_inventory?: boolean | null;
   weight_kg: number | null;
   height_cm: number | null;
   width_cm: number | null;
@@ -47,16 +69,19 @@ interface BulkImportGroup {
   flat_stock_quantity: number | null;
   images: string[];
   variants: BulkImportVariant[];
+  weight_variants?: BulkImportWeightVariant[];
+  // Fields the sheet explicitly blanked with "-" (empty cell = untouched).
+  clear_fields?: ClearableField[];
 }
 
 interface ImportBatchPayload {
   groups: BulkImportGroup[];
-  options?: { update_images_on_existing?: boolean };
+  options?: { update_images_on_existing?: boolean; mode?: ImportMode };
 }
 
 interface GroupResult {
   grupo_id: string;
-  status: "created" | "updated" | "failed";
+  status: "created" | "updated" | "skipped" | "failed";
   product_id?: string;
   variant_count?: number;
   images_imported?: number;
@@ -121,18 +146,42 @@ async function fetchImageWithTimeout(url: string): Promise<Response> {
   }
 }
 
+// `replace` swaps the product's whole gallery for the sheet's list (used on
+// update) instead of appending to it. URLs that are already this product's
+// images (the edit-ready export writes them back out) are reused as-is
+// rather than downloaded and re-uploaded again.
 async function importImagesFromUrls(
   admin: ReturnType<typeof createClient>,
   userId: string,
   productId: string,
   urls: string[],
-  maxImages: number
+  maxImages: number,
+  replace = false
 ): Promise<number> {
   const uploaded: Array<{ url: string; display_order: number }> = [];
   const capped = urls.slice(0, Math.max(0, maxImages));
 
+  let currentUrls: string[] = [];
+  if (replace) {
+    const { data: currentImages } = await admin
+      .from("product_images")
+      .select("url, media_type, display_order")
+      .eq("product_id", productId)
+      .order("display_order", { ascending: true });
+    currentUrls = (currentImages || [])
+      .filter((img) => !img.media_type || img.media_type === "image")
+      .map((img) => img.url as string);
+    const unchanged = currentUrls.length === capped.length && capped.every((u, i) => u === currentUrls[i]);
+    if (unchanged) return 0;
+  }
+  const reusable = new Set(currentUrls);
+
   for (let i = 0; i < capped.length; i++) {
     const rawUrl = capped[i];
+    if (reusable.has(rawUrl)) {
+      uploaded.push({ url: rawUrl, display_order: uploaded.length });
+      continue;
+    }
     try {
       const parsed = new URL(rawUrl);
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:") continue;
@@ -161,7 +210,13 @@ async function importImagesFromUrls(
     }
   }
 
+  // Never wipe a gallery because every URL in the sheet failed to download.
   if (uploaded.length === 0) return 0;
+
+  if (replace) {
+    // Videos in the gallery are left alone — the sheet only describes images.
+    await admin.from("product_images").delete().eq("product_id", productId).or("media_type.is.null,media_type.eq.image");
+  }
 
   await admin.from("product_images").insert(
     uploaded.map((img) => ({
@@ -197,13 +252,81 @@ function buildProductUpdatePatch(group: BulkImportGroup): Record<string, unknown
   if (group.height_cm !== null) patch.height_cm = group.height_cm;
   if (group.width_cm !== null) patch.width_cm = group.width_cm;
   if (group.length_cm !== null) patch.length_cm = group.length_cm;
+  if (group.track_inventory !== null && group.track_inventory !== undefined) patch.track_inventory = group.track_inventory;
+  if (group.sku?.trim()) patch.sku = group.sku.trim();
+
+  // "-" in the sheet: explicitly blank the field. description is NOT NULL-ish
+  // in practice (created as ""), so it's cleared to an empty string.
+  for (const field of group.clear_fields || []) {
+    if (!CLEARABLE_FIELDS.includes(field)) continue;
+    patch[field] = field === "description" ? "" : null;
+  }
   return patch;
+}
+
+// Weight/measure options with their own price. Upsert by label only —
+// labels missing from the sheet are left on the product (removal is a
+// dashboard action). min/max_variant_price is recalculated by the
+// pwv_recalc_prices_trigger on product_weight_variants.
+const UNIT_RE = /^\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|un|cps)\s*$/i;
+
+function parseUnitFromLabel(label: string): { unit_value: number; unit_type: string } {
+  const m = label.match(UNIT_RE);
+  if (!m) return { unit_value: 1, unit_type: "un" };
+  return { unit_value: parseFloat(m[1].replace(",", ".")), unit_type: m[2].toLowerCase() };
+}
+
+async function upsertWeightVariants(
+  admin: ReturnType<typeof createClient>,
+  productId: string,
+  weightVariants: BulkImportWeightVariant[]
+): Promise<string | null> {
+  const { data: existingRows } = await admin
+    .from("product_weight_variants")
+    .select("id, label, display_order")
+    .eq("product_id", productId);
+
+  const existingByLabel = new Map<string, string>();
+  let maxOrder = -1;
+  for (const row of existingRows || []) {
+    existingByLabel.set(normKey(row.label as string), row.id as string);
+    maxOrder = Math.max(maxOrder, (row.display_order as number) ?? 0);
+  }
+
+  for (const w of weightVariants) {
+    const existingId = existingByLabel.get(normKey(w.label));
+    if (existingId) {
+      const patch: Record<string, unknown> = {};
+      if (w.price !== null) patch.price = w.price;
+      if (w.clear_discounted_price) patch.discounted_price = null;
+      else if (w.discounted_price !== null) patch.discounted_price = w.discounted_price;
+      if (Object.keys(patch).length === 0) continue;
+      const { error } = await admin.from("product_weight_variants").update(patch).eq("id", existingId);
+      if (error) return error.message;
+    } else {
+      if (w.price === null || w.price <= 0) return `variação de preço nova "${w.label}" sem preço`;
+      maxOrder += 1;
+      const { error } = await admin.from("product_weight_variants").insert({
+        product_id: productId,
+        label: w.label.trim(),
+        ...parseUnitFromLabel(w.label),
+        price: w.price,
+        discounted_price: w.clear_discounted_price ? null : w.discounted_price,
+        display_order: maxOrder,
+      });
+      if (error) return error.message;
+    }
+  }
+
+  await admin.from("products").update({ has_weight_variants: true }).eq("id", productId);
+  return null;
 }
 
 async function upsertVariants(
   admin: ReturnType<typeof createClient>,
   productId: string,
-  variants: BulkImportVariant[]
+  variants: BulkImportVariant[],
+  trackInventory: boolean | null | undefined
 ): Promise<void> {
   const { data: existingRows } = await admin
     .from("product_variant_stock")
@@ -252,7 +375,14 @@ async function upsertVariants(
   const sizes = uniqueNonEmpty(variants.map((v) => v.size));
   const flavors = uniqueNonEmpty(variants.map((v) => v.flavor));
 
-  await admin.from("products").update({ colors, sizes, flavors, track_inventory: true }).eq("id", productId);
+  // Only switch inventory control on when the sheet actually carried stock
+  // numbers (or said so) — the edit-ready export leaves stock blank for
+  // products that don't track it, and a re-import must not flip that.
+  const productPatch: Record<string, unknown> = { colors, sizes, flavors };
+  if (trackInventory !== null && trackInventory !== undefined) productPatch.track_inventory = trackInventory;
+  else if (variants.some((v) => v.quantity !== null)) productPatch.track_inventory = true;
+
+  await admin.from("products").update(productPatch).eq("id", productId);
   await admin.rpc("recalc_product_aggregate_stock", { p_product_id: productId });
 }
 
@@ -262,53 +392,110 @@ async function processGroup(
   group: BulkImportGroup,
   maxImages: number,
   updateImagesOnExisting: boolean,
+  mode: ImportMode,
   canCreateNewProduct: () => boolean,
   onProductCreated: () => void
 ): Promise<GroupResult> {
   const sku = group.sku?.trim() || null;
+  const productId = group.product_id?.trim().toLowerCase() || null;
+  const weightVariants = group.weight_variants || [];
+  const fail = (error: string, product_id?: string): GroupResult =>
+    ({ grupo_id: group.grupo_id, status: "failed", product_id, error });
 
-  let existingProductId: string | null = null;
-  if (sku) {
-    const { data: match } = await admin
+  if (productId && !UUID_RE.test(productId)) return fail("id inválido");
+  if (group.variants.length > 0 && weightVariants.length > 0) {
+    return fail("o mesmo produto não pode misturar cor/tamanho/sabor com variação de preço");
+  }
+
+  // Match order: exported id (always scoped to this merchant), then sku.
+  // An id that isn't found never falls through to creating a product.
+  let byIdMatch: { id: string; has_weight_variants: boolean | null; colors: string[] | null; sizes: string[] | null; flavors: string[] | null } | null = null;
+  if (productId) {
+    const { data } = await admin
       .from("products")
-      .select("id")
+      .select("id, has_weight_variants, colors, sizes, flavors")
+      .eq("user_id", userId)
+      .eq("id", productId)
+      .maybeSingle();
+    if (!data) return fail("id não encontrado entre os seus produtos");
+    byIdMatch = data as typeof byIdMatch;
+  }
+
+  let bySkuMatch: typeof byIdMatch = null;
+  if (sku) {
+    const { data } = await admin
+      .from("products")
+      .select("id, has_weight_variants, colors, sizes, flavors")
       .eq("user_id", userId)
       .eq("sku", sku)
       .maybeSingle();
-    existingProductId = (match?.id as string) || null;
+    bySkuMatch = (data as typeof byIdMatch) || null;
   }
 
-  if (existingProductId) {
+  if (byIdMatch && bySkuMatch && byIdMatch.id !== bySkuMatch.id) {
+    return fail("id e sku apontam para produtos diferentes");
+  }
+  const existing = byIdMatch || bySkuMatch;
+
+  if (existing) {
+    const existingProductId = existing.id;
+    if (mode === "create_only") {
+      return { grupo_id: group.grupo_id, status: "skipped", product_id: existingProductId, error: "já existe" };
+    }
+
+    const hasStockVariants = ((existing.colors?.length || 0) + (existing.sizes?.length || 0) + (existing.flavors?.length || 0)) > 0;
+    if (weightVariants.length > 0 && hasStockVariants && !existing.has_weight_variants) {
+      return fail("o produto já tem variações de cor/tamanho/sabor", existingProductId);
+    }
+    if (group.variants.length > 0 && existing.has_weight_variants) {
+      return fail("o produto já tem variações de preço", existingProductId);
+    }
+
     const patch = buildProductUpdatePatch(group);
     if (Object.keys(patch).length > 0) {
       const { error: updateError } = await admin.from("products").update(patch).eq("id", existingProductId).eq("user_id", userId);
-      if (updateError) {
-        return { grupo_id: group.grupo_id, status: "failed", error: updateError.message };
-      }
+      if (updateError) return fail(updateError.message, existingProductId);
     }
 
     if (group.variants.length > 0) {
-      await upsertVariants(admin, existingProductId, group.variants);
+      await upsertVariants(admin, existingProductId, group.variants, group.track_inventory);
+    } else if (weightVariants.length > 0) {
+      const weightError = await upsertWeightVariants(admin, existingProductId, weightVariants);
+      if (weightError) return fail(weightError, existingProductId);
     } else if (group.flat_stock_quantity !== null) {
       await admin.from("products").update({
         stock_quantity: Math.max(0, group.flat_stock_quantity),
-        track_inventory: true,
+        track_inventory: group.track_inventory ?? true,
       }).eq("id", existingProductId).eq("user_id", userId);
     }
 
     let imagesImported = 0;
     if (updateImagesOnExisting && group.images.length > 0) {
-      imagesImported = await importImagesFromUrls(admin, userId, existingProductId, group.images, maxImages);
+      imagesImported = await importImagesFromUrls(admin, userId, existingProductId, group.images, maxImages, true);
     }
 
     return {
       grupo_id: group.grupo_id,
       status: "updated",
       product_id: existingProductId,
-      variant_count: group.variants.length,
+      variant_count: group.variants.length + weightVariants.length,
       images_imported: imagesImported,
     };
   }
+
+  if (mode === "update_only") {
+    return { grupo_id: group.grupo_id, status: "skipped", error: "não encontrado" };
+  }
+
+  const title = group.title?.trim();
+  if (!title) return fail("título obrigatório para criar produto novo");
+  if (weightVariants.length > 0) {
+    if (weightVariants.some((w) => w.price === null || w.price <= 0)) return fail("preço obrigatório em todas as variações de preço");
+    if (weightVariants.length < 2) return fail("produto novo com variação de preço precisa de pelo menos 2 variações");
+  } else if (group.price === null || group.price === undefined) {
+    return fail("preço obrigatório para criar produto novo");
+  }
+  const price = group.price ?? Math.min(...weightVariants.map((w) => w.price as number));
 
   if (!canCreateNewProduct()) {
     return {
@@ -328,9 +515,9 @@ async function processGroup(
     .insert({
       user_id: userId,
       sku,
-      title: group.title.trim(),
+      title,
       description: group.description || "",
-      price: group.price,
+      price,
       discounted_price: group.discounted_price,
       category: group.category || [],
       brand: group.brand,
@@ -345,11 +532,12 @@ async function processGroup(
       height_cm: group.height_cm,
       width_cm: group.width_cm,
       length_cm: group.length_cm,
-      track_inventory: hasVariants || group.flat_stock_quantity !== null,
+      track_inventory: group.track_inventory ?? (hasVariants || group.flat_stock_quantity !== null),
       stock_quantity: !hasVariants && group.flat_stock_quantity !== null ? Math.max(0, group.flat_stock_quantity) : 0,
       colors,
       sizes,
       flavors,
+      has_weight_variants: weightVariants.length > 0,
     })
     .select("id")
     .single();
@@ -375,6 +563,20 @@ async function processGroup(
       return { grupo_id: group.grupo_id, status: "failed", product_id: created.id, error: variantError.message };
     }
     await admin.rpc("recalc_product_aggregate_stock", { p_product_id: created.id });
+  }
+
+  if (weightVariants.length > 0) {
+    const { error: weightError } = await admin.from("product_weight_variants").insert(
+      weightVariants.map((w, idx) => ({
+        product_id: created.id,
+        label: w.label.trim(),
+        ...parseUnitFromLabel(w.label),
+        price: w.price,
+        discounted_price: w.discounted_price,
+        display_order: idx,
+      }))
+    );
+    if (weightError) return fail(weightError.message, created.id);
   }
 
   let imagesImported = 0;

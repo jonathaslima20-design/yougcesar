@@ -11,16 +11,18 @@ interface FieldDef {
   validationList?: string[];
 }
 
-const FIELDS: FieldDef[] = [
+export const FIELDS: FieldDef[] = [
+  { key: 'id', section: 'Identificação', required: false, label: 'ID do produto',
+    description: 'Preenchido automaticamente ao exportar seus produtos. Não altere: é ele que liga a linha ao produto já cadastrado. Deixe em branco para produtos novos.', example: '' },
   { key: 'grupo_id', section: 'Identificação', required: true, label: 'ID do grupo',
-    description: 'Agrupa linhas que pertencem ao mesmo produto. Repita o mesmo valor em todas as linhas de variação (cor/tamanho/sabor) desse produto.', example: '1' },
+    description: 'Agrupa linhas que pertencem ao mesmo produto. Repita o mesmo valor em todas as linhas de variação (cor/tamanho/sabor ou variação de preço) desse produto.', example: '1' },
   { key: 'sku', section: 'Identificação', required: false, label: 'SKU',
-    description: 'Código único do produto. Se já existir um produto com este SKU, ele é atualizado em vez de duplicado.', example: 'CAM-EST-01' },
+    description: 'Código único do produto. Se já existir um produto com este SKU (ou com o id acima), ele é atualizado em vez de duplicado.', example: 'CAM-EST-01' },
 
   { key: 'titulo', section: 'Dados do produto', required: true, label: 'Título',
-    description: 'Nome do produto exibido na vitrine. Preencha apenas na primeira linha do grupo.', example: 'Camiseta Estampada' },
+    description: 'Nome do produto exibido na vitrine. Preencha apenas na primeira linha do grupo. Obrigatório só para produtos novos.', example: 'Camiseta Estampada' },
   { key: 'descricao', section: 'Dados do produto', required: false, label: 'Descrição',
-    description: 'Texto completo de descrição do produto.', example: 'Camiseta 100% algodão' },
+    description: 'Texto completo de descrição do produto. Use "-" para apagar.', example: 'Camiseta 100% algodão' },
   { key: 'categorias', section: 'Dados do produto', required: false, label: 'Categorias',
     description: 'Uma ou mais categorias separadas por ponto e vírgula ( ; ).', example: 'Camisetas;Promoção' },
   { key: 'marca', section: 'Dados do produto', required: false, label: 'Marca', description: 'Marca do produto.', example: 'Marca X' },
@@ -41,9 +43,9 @@ const FIELDS: FieldDef[] = [
   { key: 'comprimento_cm', section: 'Dimensões e peso', required: false, label: 'Comprimento (cm)', description: 'Usado no cálculo de frete.', example: '' },
 
   { key: 'preco', section: 'Preço e estoque', required: true, label: 'Preço',
-    description: 'Preço de venda. Use vírgula ou ponto como separador decimal. Preencha apenas na primeira linha do grupo.', example: '59,90' },
+    description: 'Preço de venda. Use vírgula ou ponto como separador decimal. Preencha apenas na primeira linha do grupo. Obrigatório só para produtos novos.', example: '59,90' },
   { key: 'preco_promocional', section: 'Preço e estoque', required: false, label: 'Preço promocional',
-    description: 'Preço com desconto, menor que o preço normal.', example: '49,90' },
+    description: 'Preço com desconto, menor que o preço normal. Use "-" para remover a promoção.', example: '49,90' },
   { key: 'controla_estoque', section: 'Preço e estoque', required: false, label: 'Controla estoque',
     description: 'Se "sim", o sistema controla a quantidade disponível deste produto.', example: 'sim', validationList: ['sim', 'nao'] },
 
@@ -52,7 +54,14 @@ const FIELDS: FieldDef[] = [
   { key: 'tamanho', section: 'Variação', required: false, label: 'Tamanho', description: 'Preencha só se este produto tiver variação de tamanho.', example: 'P' },
   { key: 'sabor', section: 'Variação', required: false, label: 'Sabor', description: 'Preencha só se este produto tiver variação de sabor.', example: '' },
   { key: 'estoque_variante', section: 'Variação', required: false, label: 'Estoque da variação',
-    description: 'Quantidade em estoque desta linha (da variação, ou do produto quando não há variação).', example: '10' },
+    description: 'Quantidade em estoque desta linha (da variação, ou do produto quando não há variação). Em branco = não altera; 0 = zera.', example: '10' },
+
+  { key: 'variacao_preco', section: 'Variação de preço', required: false, label: 'Variação de preço',
+    description: 'Rótulo de uma variação com preço próprio (peso/medida/quantidade), ex.: 500g, 1kg, 2L. Uma linha por variação. Não misture com cor/tamanho/sabor no mesmo produto.', example: '' },
+  { key: 'preco_variacao', section: 'Variação de preço', required: false, label: 'Preço da variação',
+    description: 'Preço desta variação de preço.', example: '' },
+  { key: 'preco_promocional_variacao', section: 'Variação de preço', required: false, label: 'Preço promocional da variação',
+    description: 'Preço com desconto desta variação. Use "-" para remover a promoção.', example: '' },
 
   { key: 'imagens', section: 'Mídia', required: false, label: 'Imagens (URLs)',
     description: 'Uma ou mais URLs de imagem separadas por barra vertical ( | ). Preencha apenas na primeira linha do grupo.',
@@ -65,10 +74,13 @@ const SECTION_COLORS: Record<string, string> = {
   'Dimensões e peso': 'FFFFF2CC',
   'Preço e estoque': 'FFFCE4D6',
   'Variação': 'FFEAD1DC',
+  'Variação de preço': 'FFD0E0E3',
   'Mídia': 'FFD9D2E9',
 };
 
-const EXAMPLE_ROWS: Record<string, string>[] = [
+export type BulkImportSheetRow = Record<string, string | number>;
+
+const EXAMPLE_ROWS: BulkImportSheetRow[] = [
   {
     grupo_id: '1', sku: 'CAM-EST-01', titulo: 'Camiseta Estampada', descricao: 'Camiseta 100% algodão',
     categorias: 'Camisetas', marca: 'Marca X', condicao: 'novo', genero: 'unissex', status: 'disponivel',
@@ -83,6 +95,11 @@ const EXAMPLE_ROWS: Record<string, string>[] = [
     categorias: 'Calçados', marca: 'Marca Y', condicao: 'novo', genero: 'unissex', status: 'disponivel',
     visivel_na_vitrine: 'sim', controla_estoque: 'nao', preco: '199.90', imagens: 'https://exemplo.com/tenis.jpg',
   },
+  {
+    grupo_id: '3', sku: 'CAFE-ESP', titulo: 'Café Especial', categorias: 'Cafés', condicao: 'novo', status: 'disponivel',
+    visivel_na_vitrine: 'sim', preco: '35.00', variacao_preco: '250g', preco_variacao: '35.00',
+  },
+  { grupo_id: '3', variacao_preco: '500g', preco_variacao: '65.00', preco_promocional_variacao: '59.90' },
 ];
 
 const HEADER_ROW = 2;
@@ -132,7 +149,17 @@ async function stripCommentRelationships(buffer: ArrayBuffer): Promise<ArrayBuff
   return zip.generateAsync({ type: 'arraybuffer' });
 }
 
-export async function generateBulkImportXlsxTemplate(): Promise<Blob> {
+export function generateBulkImportXlsxTemplate(): Promise<Blob> {
+  return buildBulkImportWorkbook(EXAMPLE_ROWS, true);
+}
+
+// Same layout as the template, filled with the merchant's real products
+// (see bulkImportExport.ts) so the file can be edited and re-imported as is.
+export function generateBulkImportXlsxFromRows(rows: BulkImportSheetRow[]): Promise<Blob> {
+  return buildBulkImportWorkbook(rows, false);
+}
+
+async function buildBulkImportWorkbook(dataRows: BulkImportSheetRow[], isExample: boolean): Promise<Blob> {
   const ExcelJS = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'VitrineTurbo';
@@ -173,17 +200,21 @@ export async function generateBulkImportXlsxTemplate(): Promise<Blob> {
     }
   }
 
-  EXAMPLE_ROWS.forEach((example, rowOffset) => {
+  dataRows.forEach((data, rowOffset) => {
     const row = sheet.getRow(FIRST_DATA_ROW + rowOffset);
     FIELDS.forEach((f, i) => {
       const cell = row.getCell(i + 1);
-      cell.value = example[f.key] ?? '';
-      cell.font = { italic: true, color: { argb: 'FF6B7280' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFDE7' } };
+      cell.value = data[f.key] ?? '';
+      if (isExample) {
+        cell.font = { italic: true, color: { argb: 'FF6B7280' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFDE7' } };
+      } else if (f.key === 'id') {
+        cell.font = { color: { argb: 'FF9CA3AF' } };
+      }
     });
   });
 
-  const validationLastRow = FIRST_DATA_ROW + 500;
+  const validationLastRow = FIRST_DATA_ROW + Math.max(500, dataRows.length + 200);
   FIELDS.forEach((f, i) => {
     if (!f.validationList) return;
     const col = i + 1;
@@ -211,12 +242,16 @@ export async function generateBulkImportXlsxTemplate(): Promise<Blob> {
   const intro = [
     'Como preencher esta planilha:',
     '1. Cada linha representa um produto ou uma variação (cor/tamanho/sabor) de um produto.',
-    '2. Para um produto com variações, repita o mesmo "grupo_id" em várias linhas: preencha título, preço, categoria etc. apenas na primeira linha do grupo; nas linhas seguintes, preencha só cor/tamanho/sabor/estoque_variante.',
-    '3. Colunas com cabeçalho vermelho na aba "Produtos" são obrigatórias.',
+    '2. Para um produto com variações, repita o mesmo "grupo_id" em várias linhas: preencha título, preço, categoria etc. apenas na primeira linha do grupo; nas linhas seguintes, preencha só cor/tamanho/sabor/estoque_variante (ou variacao_preco/preco_variacao).',
+    '3. Colunas com cabeçalho vermelho na aba "Produtos" são obrigatórias para produtos novos. Para atualizar, basta o id (ou SKU) e as colunas que você quer mudar.',
     '4. Use vírgula ou ponto para casas decimais em preços e pesos.',
     '5. Separe múltiplas categorias com ponto e vírgula ( ; ) e múltiplas imagens com barra vertical ( | ).',
-    '6. Se o SKU já existir em um produto, ele será atualizado em vez de criar um duplicado.',
-    '7. As primeiras linhas da aba "Produtos" (em itálico, com fundo amarelo claro) são só exemplo — edite ou apague antes de importar seus produtos reais.',
+    '6. Para ATUALIZAR produtos: exporte seus produtos pelo painel, edite a planilha e importe de novo. Linhas com id (ou SKU) de um produto existente atualizam esse produto em vez de duplicar.',
+    '7. Ao atualizar, célula vazia = não altera. Para apagar um valor (preço promocional, descrição, marca, modelo, gênero, peso/medidas), escreva apenas um traço: -',
+    '8. Variações de cor/tamanho/sabor removidas da planilha não são apagadas: deixam de ser oferecidas, igual a removê-las no painel. Variações de preço removidas da planilha continuam no produto (remova pelo painel).',
+    ...(isExample
+      ? ['9. As primeiras linhas da aba "Produtos" (em itálico, com fundo amarelo claro) são só exemplo — edite ou apague antes de importar seus produtos reais.']
+      : []),
   ];
   intro.forEach((line, idx) => {
     const row = instructions.getRow(3 + idx);
