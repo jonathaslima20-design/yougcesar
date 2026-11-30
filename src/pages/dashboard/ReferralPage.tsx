@@ -23,7 +23,7 @@ import {
 import {
   Gift, Users, DollarSign, TrendingUp,
   Share2, UserPlus, MousePointerClick, CreditCard, Copy,
-  CircleAlert as AlertCircle, FileText, Ticket, Wallet, Info, Check, Hourglass,
+  CircleAlert as AlertCircle, FileText, Ticket, Wallet, Info, Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import PixKeyDialog from '@/components/referral/PixKeyDialog';
@@ -74,11 +74,10 @@ function getCommissionBadge(status: string | null) {
 
 export default function ReferralPage() {
   const { user } = useAuth();
-  const { stats, pixKeys, referralLink, trialReferralLink, clickCount, referredUsers, isLoading, refreshData, error } = useReferralData(user?.id);
+  const { stats, pixKeys, referralLink, clickCount, referredUsers, isLoading, refreshData, error } = useReferralData(user?.id);
   const [showPixDialog, setShowPixDialog] = useState(false);
   const [showWithdrawalDialog, setShowWithdrawalDialog] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [copiedTrialLink, setCopiedTrialLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   const referralCode = referralLink ? referralLink.split('ref=')[1] || '' : '';
@@ -90,18 +89,6 @@ export default function ReferralPage() {
       toast.success('Link copiado!');
       logActivity('referral.copy_link', 'Copiou o link de indicação', 'referral');
       setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      toast.error('Erro ao copiar link');
-    }
-  };
-
-  const copyTrialLinkToClipboard = async () => {
-    try {
-      await navigator.clipboard.writeText(trialReferralLink);
-      setCopiedTrialLink(true);
-      toast.success('Link de teste copiado!');
-      logActivity('referral.copy_trial_link', 'Copiou o link de indicação com teste de 15 dias', 'referral');
-      setTimeout(() => setCopiedTrialLink(false), 2000);
     } catch {
       toast.error('Erro ao copiar link');
     }
@@ -232,51 +219,8 @@ export default function ReferralPage() {
           </CardContent>
         </Card>
 
-        {/* Link de teste + Cupom (secundários) */}
-        <div className="grid md:grid-cols-2 gap-4">
-          <Card className="transition-all duration-200 hover:shadow-md border-violet-200 dark:border-violet-900">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Hourglass className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                Link de Teste (15 dias)
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-[240px]">
-                    <p>Seu indicado usa a plataforma de graça por 15 dias, sem pagar nada. A comissão é sua do mesmo jeito, quando ele assinar um plano.</p>
-                  </TooltipContent>
-                </Tooltip>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-2">
-                <Input
-                  value={trialReferralLink}
-                  readOnly
-                  className="font-mono text-xs"
-                />
-                <Button
-                  onClick={copyTrialLinkToClipboard}
-                  className="shrink-0 min-w-[90px] transition-all duration-200 bg-violet-600 hover:bg-violet-700 text-white"
-                  variant={copiedTrialLink ? 'secondary' : 'default'}
-                >
-                  {copiedTrialLink ? (
-                    <>
-                      <Check className="h-4 w-4 mr-1" />
-                      Copiado
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4 mr-1" />
-                      Copiar
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
+        {/* Cupom (secundário) */}
+        <div className="grid gap-4">
           <Card className="transition-all duration-200 hover:shadow-md">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
