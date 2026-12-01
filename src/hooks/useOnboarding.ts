@@ -69,6 +69,16 @@ interface Counts {
 
 const FIVE = 5;
 
+/** How long after signup the published-store guide stays on screen. */
+const GUIDE_WINDOW_DAYS = 30;
+
+function isPastGuideWindow(createdAt?: string | null): boolean {
+  if (!createdAt) return false;
+  const created = new Date(createdAt).getTime();
+  if (Number.isNaN(created)) return false;
+  return Date.now() - created > GUIDE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+}
+
 export function useOnboarding(): OnboardingState {
   const { user, refreshUser } = useAuth();
   const access = getSubscriberAccess(user?.plan_status);
@@ -236,8 +246,12 @@ export function useOnboarding(): OnboardingState {
   const isVisible = useMemo(() => {
     if (!user || user.role !== 'corretor') return false;
     if (allStepsDone) return false;
+    // The "comece a vender" guide is for new accounts only: established merchants
+    // (some in their second year) kept seeing it because the manual steps were never ticked.
+    // Draft stores still see the "monte sua vitrine" guide until they publish.
+    if (!isDraft && isPastGuideWindow(user.created_at)) return false;
     return true;
-  }, [user, allStepsDone]);
+  }, [user, allStepsDone, isDraft]);
 
   const isDismissed = user?.onboarding_dismissed ?? false;
 

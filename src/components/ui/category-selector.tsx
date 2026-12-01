@@ -54,7 +54,15 @@ export function CategorySelector({ value = [], onChange, userId }: CategorySelec
           });
         }
 
-        // Also fetch categories from existing products (for backwards compatibility)
+        // The registered categories are the source of truth: deleting or renaming one
+        // doesn't touch products, so reading names off products brought deleted
+        // categories back as suggestions. Products are only a fallback for old stores
+        // that never registered any category.
+        if (allCategories.size > 0) {
+          setCategories(Array.from(allCategories).sort());
+          return;
+        }
+
         const { data: products, error: productsError } = await supabase
           .from('products')
           .select('category')

@@ -781,7 +781,7 @@ export default function ProductDetailsPage({ customDomainSlug }: ProductDetailsP
 
                         product.sizes.forEach((size: string) => {
                           const numericSize = parseInt(size);
-                          if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 43) {
+                          if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 45) {
                             shoeSizes.push(size);
                           } else {
                             apparelSizes.push(size);

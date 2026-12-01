@@ -196,7 +196,7 @@ export default function ProductVariantModal({
     
     sizes.forEach((size: string) => {
       const numericSize = parseInt(size);
-      if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 43) {
+      if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 45) {
         shoeSizes.push(size);
       } else {
         apparelSizes.push(size);
@@ -906,7 +906,7 @@ export default function ProductVariantModal({
                         <span className="font-medium">{selectedSize}</span>
                         {(() => {
                           const numericSize = parseInt(selectedSize);
-                          if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 43) {
+                          if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 45) {
                             return null;
                           } else if (['PP', 'P', 'M', 'G', 'GG', 'XG', 'XXG'].includes(selectedSize)) {
                             return <Badge variant="outline" className="text-xs">Vestuário</Badge>;
@@ -927,7 +927,7 @@ export default function ProductVariantModal({
 
                     return allSizes.map((size: string) => {
                       const numericSize = parseInt(size);
-                      const isShoeSize = !isNaN(numericSize) && numericSize >= 17 && numericSize <= 43;
+                      const isShoeSize = !isNaN(numericSize) && numericSize >= 17 && numericSize <= 45;
                       const isApparelSize = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XXG'].includes(size);
                       const sizeAvailable = getVariantAvailable(selectedColor, size, selectedFlavor);
                       const sizeOutOfStock = blockZeroStock && sizeAvailable !== null && sizeAvailable <= 0;

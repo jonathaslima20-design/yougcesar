@@ -38,7 +38,7 @@ export default function ProductVariantSelector({
     
     sizes.forEach((size: string) => {
       const numericSize = parseInt(size);
-      if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 43) {
+      if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 45) {
         shoeSizes.push(size);
       } else {
         apparelSizes.push(size);

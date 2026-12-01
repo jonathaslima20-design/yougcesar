@@ -10,8 +10,8 @@ interface ShoeSizeSelectorProps {
 }
 
 export function ShoeSizeSelector({ value, onChange, maxSizes = 20 }: ShoeSizeSelectorProps) {
-  // Expanded range from 17 to 43
-  const shoeSizes = Array.from({ length: 27 }, (_, i) => (17 + i).toString());
+  // Expanded range from 17 to 45
+  const shoeSizes = Array.from({ length: 29 }, (_, i) => (17 + i).toString());
 
   const toggleSize = (size: string) => {
     const currentSizes = value || [];
@@ -60,7 +60,7 @@ export function ShoeSizeSelector({ value, onChange, maxSizes = 20 }: ShoeSizeSel
       {/* Size Grid */}
       <div className="space-y-2">
         <div className="text-sm font-medium">
-          Numeração de Calçados (17 - 43)
+          Numeração de Calçados (17 - 45)
         </div>
         <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2">
           {shoeSizes.map((size) => {

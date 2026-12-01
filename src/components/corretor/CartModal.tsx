@@ -1090,7 +1090,7 @@ export default function CartModal({
                                             <span className="font-medium">{item.selectedSize}</span>
                                             {(() => {
                                               const numericSize = parseInt(item.selectedSize);
-                                              if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 43) {
+                                              if (!isNaN(numericSize) && numericSize >= 17 && numericSize <= 45) {
                                                 return null;
                                               } else if (['PP', 'P', 'M', 'G', 'GG', 'XG', 'XXG'].includes(item.selectedSize)) {
                                                 return <Badge variant="outline" className="text-xs">Vestuário</Badge>;
@@ -1105,7 +1105,7 @@ export default function CartModal({
                                     <SelectContent>
                                       {item.availableSizes.map((size) => {
                                         const numericSize = parseInt(size);
-                                        const isShoeSize = !isNaN(numericSize) && numericSize >= 17 && numericSize <= 43;
+                                        const isShoeSize = !isNaN(numericSize) && numericSize >= 17 && numericSize <= 45;
                                         const isApparelSize = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XXG'].includes(size);
                                         
                                         return (

@@ -15,7 +15,7 @@ interface SizesColorsSelectorProps {
 }
 
 const APPAREL_SIZES = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XXG'];
-const SHOE_SIZES = Array.from({ length: 27 }, (_, i) => (17 + i).toString());
+const SHOE_SIZES = Array.from({ length: 29 }, (_, i) => (17 + i).toString());
 
 export function SizesColorsSelector({
   colors,
@@ -140,7 +140,7 @@ export function SizesColorsSelector({
                   <CollapsibleContent>
                     <div className="pt-2 space-y-2">
                       <p className="text-xs text-muted-foreground">
-                        Numeração de Calçados (17 - 43)
+                        Numeração de Calçados (17 - 45)
                       </p>
                       <div className="grid grid-cols-6 gap-2">
                         {SHOE_SIZES.map((size) => (
