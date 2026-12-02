@@ -198,22 +198,9 @@ export function useCorretorData({ slug }: UseCorretorDataProps): UseCorretorData
         })
         .catch(() => {});
 
-      // Load global Meta Pixel from site settings
-      try {
-        const { data: siteSettings, error: siteSettingsError } = await supabase
-          .from('site_settings')
-          .select('setting_value')
-          .eq('setting_name', 'global_meta_pixel_id')
-          .maybeSingle();
-
-        if (!siteSettingsError && siteSettings?.setting_value) {
-          console.log('Injecting global Meta Pixel:', siteSettings.setting_value);
-          injectMetaPixel(siteSettings.setting_value);
-        }
-      } catch (globalPixelError) {
-        console.warn('Error loading global Meta Pixel:', globalPixelError);
-        // Don't fail the page load for global pixel errors
-      }
+      // The platform's global Meta Pixel is intentionally NOT loaded on merchant
+      // storefronts: storefront shoppers would pollute the platform's ad audiences
+      // (it is meant for merchants signing up). Only the merchant's own pixel loads.
 
       // Handle tracking settings result (non-blocking) - only for paid plans
       if (trackingResult.status === 'fulfilled' && corretorData.plan_status === 'active') {
