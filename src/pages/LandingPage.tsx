@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Plus, Package, MessageCircle, CreditCard, QrCode, Image as ImageIcon, Link2, Copy, Instagram, Megaphone, Globe as Globe2, ChartBar as BarChart3, LogIn, Radio, Box, ClipboardList, Tag, Palette, Shield, TriangleAlert as AlertTriangle, Percent, RefreshCw, Check } from 'lucide-react';
 import HeroPhoneCarousel from '@/components/landing/HeroPhoneCarousel';
-import HeroStoreStrip from '@/components/landing/HeroStoreStrip';
 import PricingCard from '@/components/pricing/PricingCard';
 import { PAID_PLANS, type PricingPlan } from '@/lib/pricingPlans';
 import { PAID_BENEFIT_KEYS, translateBenefit } from '@/lib/pricingBenefitKeys';
@@ -258,7 +257,6 @@ function Hero({ refCode }: { refCode: string | null }) {
               <ArrowRight size={16} />
             </a>
           </div>
-          <HeroStoreStrip />
         </div>
         <div className="mt-4 lg:mt-8">
           <HeroPhoneCarousel />
@@ -727,10 +725,13 @@ function BentoGrid() {
   );
 }
 
-function SocialProofSection() {
+// Aparece duas vezes: logo abaixo do hero ("usuarios-topo") e no lugar de
+// sempre ("usuarios", alvo do menu "Quem usa"). Ids diferentes para o
+// rastreio de seções separar as duas.
+function SocialProofSection({ id = 'usuarios' }: { id?: string }) {
   const { t } = useTranslation('landing');
   return (
-    <section id="usuarios" className="py-24 lg:py-32 bg-white border-t hairline" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 400px' }}>
+    <section id={id} className="py-24 lg:py-32 bg-white border-t hairline" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 400px' }}>
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
         <SectionHeading kicker={t('socialProof.kicker')} title={t('socialProof.title')} />
         <Suspense fallback={<div className="mt-14 min-h-[140px] rounded-2xl border hairline bg-surface animate-pulse" />}>
@@ -1049,6 +1050,7 @@ export default function LandingPage() {
     <div className="vt-root min-h-screen bg-white text-ink-900">
       <Header refCode={refCode} campaign={campaign} onCampaignEnd={clearCampaign} />
       <Hero refCode={refCode} />
+      <MemoizedSocialProofSection id="usuarios-topo" />
       <HowItWorksSection />
       <MemoizedBentoGrid />
       <MercadoPagoSection />
