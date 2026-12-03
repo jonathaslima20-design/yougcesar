@@ -18,7 +18,7 @@ export default function LandingTestimonials() {
   if (isLoading || testimonials.length === 0) return null;
 
   return (
-    <section className="py-24 lg:py-32 bg-surface border-t hairline">
+    <section id="depoimentos" className="py-24 lg:py-32 bg-surface border-t hairline">
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
         <SectionHeading kicker="/ resultados" title="Quem usa, vende mais" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-14">

@@ -132,7 +132,10 @@ export default function HeroPhoneCarousel() {
   const shadowStyle = getShadowStyle(config.mockup_shadow);
   const interval = config.slide_interval_ms;
   const scale = config.mockup_scale ?? 1;
-  const sectionHeight = `clamp(${Math.round(540 * scale)}px, ${Math.round(104 * scale)}vw, ${Math.round(620 * scale)}px)`;
+  // Mínimo = altura do celular ativo (~374px × escala) + folga para a sombra.
+  // Com 540 o celular ficava com ~100px vazios acima e abaixo na tela do
+  // celular; de ~600px de largura para cima o valor não muda.
+  const sectionHeight = `clamp(${Math.round(400 * scale)}px, ${Math.round(104 * scale)}vw, ${Math.round(620 * scale)}px)`;
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');

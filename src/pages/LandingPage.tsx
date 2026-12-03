@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Plus, Package, MessageCircle, CreditCard, QrCode, Image as ImageIcon, Link2, Copy, Instagram, Megaphone, Globe as Globe2, ChartBar as BarChart3, LogIn, Radio, Box, ClipboardList, Tag, Palette, Shield, TriangleAlert as AlertTriangle, Percent, RefreshCw, Check } from 'lucide-react';
 import HeroPhoneCarousel from '@/components/landing/HeroPhoneCarousel';
+import HeroStoreStrip from '@/components/landing/HeroStoreStrip';
 import PricingCard from '@/components/pricing/PricingCard';
 import { PAID_PLANS, type PricingPlan } from '@/lib/pricingPlans';
 import { PAID_BENEFIT_KEYS, translateBenefit } from '@/lib/pricingBenefitKeys';
@@ -235,35 +236,31 @@ function Header({ refCode, campaign, onCampaignEnd }: { refCode: string | null; 
 function Hero({ refCode }: { refCode: string | null }) {
   const { t } = useTranslation('landing');
   return (
-    <section id="top" className="relative pt-36 pb-24 lg:pt-44 lg:pb-32 overflow-hidden bg-white">
+    // Compacto para o carrossel aparecer já na primeira tela do celular: antes o
+    // hero media 1,8 tela e o mockup só surgia depois de rolar.
+    <section id="top" className="relative pt-24 pb-14 sm:pt-28 lg:pt-32 lg:pb-24 overflow-hidden bg-white">
       <div className="grid-bg" />
       <div className="relative max-w-7xl mx-auto px-6 lg:px-10">
         <div className="stagger max-w-4xl">
-          <div className="inline-flex items-center gap-2 border hairline bg-white rounded-full px-3 py-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span className="font-mono-label uppercase text-[11px] text-ink-700">{t('hero.badge')}</span>
-          </div>
-          <h1 className="font-display font-semibold text-[44px] sm:text-[64px] lg:text-[84px] leading-[1.02] tracking-[-0.035em] text-ink-900 mt-6">
+          <h1 className="font-display font-semibold text-[34px] sm:text-[52px] lg:text-[68px] leading-[1.04] tracking-[-0.035em] text-ink-900">
             {t('hero.title')}
           </h1>
-          <p className="text-ink-500 text-[18px] lg:text-[20px] max-w-2xl mt-6 leading-[1.5]">
+          <p className="text-ink-500 text-[16px] sm:text-[18px] lg:text-[19px] max-w-2xl mt-4 lg:mt-5 leading-[1.5]">
             {t('hero.subtitle')}
           </p>
-          <div className="flex flex-wrap items-center gap-3 mt-8">
-            <a href={getRegisterHref(refCode)} className="btn-primary rounded-full px-7 py-4 font-display font-medium text-[15px] inline-flex items-center gap-2">
+          <div className="flex items-center gap-2.5 sm:gap-3 mt-6">
+            <a href={getRegisterHref(refCode)} className="btn-primary rounded-full px-5 sm:px-7 py-3.5 sm:py-4 font-display font-medium text-[14px] sm:text-[15px] inline-flex items-center gap-2 whitespace-nowrap">
               {t('hero.ctaStart')}
               <ArrowRight size={16} />
             </a>
-            <a href="#precos" onClick={(e) => { e.preventDefault(); document.getElementById('precos')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-ghost rounded-full px-7 py-4 font-display font-medium text-[15px] inline-flex items-center gap-2">
+            <a href="#precos" onClick={(e) => { e.preventDefault(); document.getElementById('precos')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-ghost rounded-full px-5 sm:px-7 py-3.5 sm:py-4 font-display font-medium text-[14px] sm:text-[15px] inline-flex items-center gap-2 whitespace-nowrap">
               {t('hero.ctaPlans')}
               <ArrowRight size={16} />
             </a>
           </div>
-          <p className="font-mono-label uppercase text-[11px] text-ink-400 mt-4">
-            {t('hero.footnote')}
-          </p>
+          <HeroStoreStrip />
         </div>
-        <div className="reveal mt-8 lg:mt-10">
+        <div className="mt-4 lg:mt-8">
           <HeroPhoneCarousel />
         </div>
       </div>
@@ -286,7 +283,7 @@ function MercadoPagoSection() {
   if (currency !== 'BRL') return null;
 
   return (
-    <section className="py-24 lg:py-32 bg-surface border-t hairline" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 600px' }}>
+    <section id="pagamento" className="py-24 lg:py-32 bg-surface border-t hairline" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 600px' }}>
       <div className="max-w-7xl mx-auto px-6 lg:px-10 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
         <div className="reveal">
           <div className="font-mono-label uppercase text-[11px] text-ink-500">/ pagamento online</div>
@@ -415,7 +412,7 @@ function HowItWorksSection() {
   ];
 
   return (
-    <section className="py-24 lg:py-32 bg-white border-t hairline" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 600px' }}>
+    <section id="como-funciona" className="py-24 lg:py-32 bg-white border-t hairline" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 600px' }}>
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
         <SectionHeading kicker={t('howItWorks.kicker')} title={t('howItWorks.title')} />
         <div className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-6 lg:gap-10 mt-14">
@@ -1025,7 +1022,8 @@ function MobileStickyCTA({ refCode }: { refCode: string | null }) {
 
   return (
     <div
-      className={`md:hidden fixed bottom-0 inset-x-0 z-50 p-3 glass-light border-t hairline transition-transform duration-300 ${
+      style={{ bottom: 'var(--cookie-bar-h, 0px)' }}
+      className={`md:hidden fixed inset-x-0 z-50 p-3 glass-light border-t hairline transition-transform duration-300 ${
         visible ? 'translate-y-0' : 'translate-y-full'
       }`}
     >

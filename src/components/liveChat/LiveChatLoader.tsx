@@ -31,16 +31,26 @@ function whenIdleAfterLoad(cb: () => void): () => void {
   const run = () => {
     if (cancelled) return;
     if ('requestIdleCallback' in window) {
-      idleId = window.requestIdleCallback(() => !cancelled && cb(), { timeout: 4000 });
+      idleId = window.requestIdleCallback(() => !cancelled && cb(), { timeout: 1000 });
     } else {
-      timeoutId = setTimeout(() => !cancelled && cb(), 2000);
+      timeoutId = setTimeout(() => !cancelled && cb(), 500);
     }
   };
-  if (document.readyState === 'complete') run();
-  else window.addEventListener('load', run, { once: true });
+  // No navegador do Instagram o `load` demora (imagens do carrossel): quem
+  // desistia nesse meio tempo nem virava sessão. Começa no load ou em 1,5 s.
+  let started = false;
+  const once = () => {
+    if (started) return;
+    started = true;
+    run();
+  };
+  const fallbackId = setTimeout(once, 1500);
+  if (document.readyState === 'complete') once();
+  else window.addEventListener('load', once, { once: true });
   return () => {
     cancelled = true;
-    window.removeEventListener('load', run);
+    clearTimeout(fallbackId);
+    window.removeEventListener('load', once);
     if (idleId !== undefined && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
     if (timeoutId) clearTimeout(timeoutId);
   };
@@ -178,30 +188,38 @@ export default function LiveChatLoader({ placement = 'landing' }: Props) {
     window.addEventListener('scroll', markInteraction, opts);
 
     const tracker = createBehaviorTracker({ trackScroll: !isPlans, ignoreSelector: '.vt-live-chat' });
-    const ratios = new Map<string, number>();
+    const enterSection = (id: string) => {
+      sectionRef.current = id;
+      tracker.setSection(id);
+    };
+    // A seção atual é a que cruza a linha do meio da tela. Pela fração visível
+    // de cada seção, as altas (hero, recursos) perdiam para as curtas.
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) ratios.set((e.target as HTMLElement).id, e.intersectionRatio);
-        let best: string | null = null;
-        let bestRatio = 0;
-        ratios.forEach((r, id) => {
-          if (r > bestRatio) {
-            best = id;
-            bestRatio = r;
-          }
-        });
-        if (best) {
-          sectionRef.current = best;
-          tracker.setSection(best);
+        for (const e of entries) {
+          const id = (e.target as HTMLElement).id;
+          if (e.isIntersecting && id) enterSection(id);
         }
       },
-      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+      { rootMargin: '-50% 0px -50% 0px', threshold: 0 },
     );
     // no modal de planos a "seção" é fixa; as seções do painel não interessam
     if (isPlans) tracker.setSection(PLANS_SECTION);
-    else document.querySelectorAll<HTMLElement>('section[id], footer[id]').forEach((el) => observer.observe(el));
+    else {
+      const sections = document.querySelectorAll<HTMLElement>('section[id], footer[id]');
+      sections.forEach((el) => observer.observe(el));
+      // o observer só responde depois do primeiro beat: a seção inicial é medida aqui
+      const mid = window.innerHeight / 2;
+      const initial = [...sections].find((el) => {
+        const r = el.getBoundingClientRect();
+        return el.offsetHeight > 0 && r.top <= mid && r.bottom > mid;
+      });
+      if (initial) enterSection(initial.id);
+    }
 
     const beat = async (ended = false) => {
+      // seções carregadas depois (depoimentos, lazy) entram aqui; observe() repetido é ignorado
+      if (!isPlans) document.querySelectorAll<HTMLElement>('section[id], footer[id]').forEach((el) => observer.observe(el));
       try {
         const res = await sendHeartbeat(
           session,
@@ -233,8 +251,12 @@ export default function LiveChatLoader({ placement = 'landing' }: Props) {
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') beat();
     }, HEARTBEAT_MS);
+    // Aba oculta conta como saída: o pagehide quase nunca chega no navegador
+    // do Instagram e no iOS, e sem isso quem rolava e fechava ficava registrado
+    // com a rolagem do primeiro segundo. Se a pessoa voltar, o próximo beat
+    // reabre a sessão (ended_at volta a NULL).
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') beat();
+      beat(document.visibilityState !== 'visible');
     };
     const onPageHide = () => beat(true);
     document.addEventListener('visibilitychange', onVisibility);

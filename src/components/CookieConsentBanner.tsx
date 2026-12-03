@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { X, ChevronDown, ChevronUp, ShieldCheck, ChartBar as BarChart2, Settings2, Megaphone } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -69,6 +69,25 @@ export default function CookieConsentBanner() {
       return () => clearTimeout(t);
     }
   }, []);
+
+  // Altura da barra em --cookie-bar-h, para elementos fixos no rodapé
+  // (CTA fixo da landing) ficarem acima dela em vez de escondidos.
+  const barRef = useRef<HTMLDivElement>(null);
+  const barShown = visible && !showCustomize;
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = barRef.current;
+    if (!barShown || !el) {
+      root.style.removeProperty('--cookie-bar-h');
+      return;
+    }
+    const ro = new ResizeObserver(() => root.style.setProperty('--cookie-bar-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--cookie-bar-h');
+    };
+  }, [barShown]);
 
   function handleAcceptAll() {
     acceptAll();
@@ -234,54 +253,49 @@ export default function CookieConsentBanner() {
             key="banner"
             role="region"
             aria-label="Aviso de cookies"
-            className="fixed bottom-0 inset-x-0 z-[997] px-4 pb-4 sm:px-6 sm:pb-6 pointer-events-none"
-            initial={{ opacity: 0, y: 24 }}
+            ref={barRef}
+            className="fixed bottom-0 inset-x-0 z-[997] border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            transition={{ duration: 0.3 }}
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ duration: 0.25 }}
           >
-            <div className="pointer-events-auto mx-auto max-w-3xl rounded-2xl border border-border bg-background shadow-[0_8px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_40px_rgba(0,0,0,0.4)]">
-              <div className="px-5 py-5 sm:px-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-                  {/* Text */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-foreground mb-1">
-                      Sua privacidade importa
-                    </p>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      Usamos cookies para garantir o funcionamento da plataforma e, com seu consentimento, para analytics, funcionalidade e marketing. Saiba mais em nossa{' '}
-                      <Link
-                        to="/politica-de-cookies"
-                        className="underline underline-offset-2 text-foreground hover:text-primary transition-colors"
-                      >
-                        Política de Cookies
-                      </Link>
-                      .
-                    </p>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      onClick={handleOpenCustomize}
-                      className="rounded-lg border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      Personalizar
-                    </button>
-                    <button
-                      onClick={handleRejectAll}
-                      className="rounded-lg border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      Recusar
-                    </button>
-                    <button
-                      onClick={handleAcceptAll}
-                      className="rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      Aceitar todos
-                    </button>
-                  </div>
-                </div>
+            {/* Barra fina: não cobre o conteúdo da primeira tela (o cartão antigo
+                ocupava ~36% da tela do celular, em cima dos botões do hero). */}
+            <div className="mx-auto max-w-5xl flex items-center gap-2 sm:gap-4 px-3 py-2 sm:px-6">
+              <p className="flex-1 min-w-0 text-[12px] sm:text-[13px] leading-snug text-muted-foreground">
+                Usamos cookies para analytics e marketing.{' '}
+                <Link
+                  to="/politica-de-cookies"
+                  className="underline underline-offset-2 text-foreground hover:text-primary transition-colors"
+                >
+                  Saiba mais
+                </Link>
+                <span aria-hidden="true"> · </span>
+                <button
+                  type="button"
+                  onClick={handleOpenCustomize}
+                  className="underline underline-offset-2 text-foreground hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                >
+                  Personalizar
+                </button>
+              </p>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleRejectAll}
+                  className="h-8 rounded-full border border-border px-3 text-[12px] sm:text-[13px] font-medium text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Recusar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAcceptAll}
+                  className="h-8 rounded-full bg-primary px-3 text-[12px] sm:text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Aceitar
+                </button>
               </div>
             </div>
           </motion.div>
