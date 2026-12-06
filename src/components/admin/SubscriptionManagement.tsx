@@ -477,6 +477,60 @@ export default function SubscriptionManagement({
     }
   };
 
+  /**
+   * Undo a subscription the admin created by hand (e.g. to demo a paid feature):
+   * deletes the row and puts the account back in the never-paid draft state
+   * ('inactive'), not 'expired' like cancelling does. That way the merchant
+   * later pays through their own checkout as a first purchase, which fires the
+   * Meta/Google Purchase conversion with their own ad cookies. Refused when the
+   * subscription has payments recorded, so real billing history is never erased.
+   */
+  const handleRevertToDraft = async () => {
+    if (!subscription || !userId) return;
+
+    setIsUpdating(true);
+    try {
+      const { count, error: countError } = await supabase
+        .from('payments')
+        .select('id', { count: 'exact', head: true })
+        .eq('subscription_id', subscription.id);
+
+      if (countError) throw countError;
+      if ((count ?? 0) > 0) {
+        toast.error('Esta assinatura tem pagamentos registrados e não pode ser desfeita');
+        return;
+      }
+
+      const { error: deleteError } = await supabase
+        .from('subscriptions')
+        .delete()
+        .eq('id', subscription.id);
+
+      if (deleteError) throw deleteError;
+
+      const { error: userError } = await supabase
+        .from('users')
+        .update({
+          plan_status: 'inactive',
+          billing_cycle: null,
+          next_payment_date: null,
+          subscription_end_date: null,
+          trial_ends_at: null,
+        })
+        .eq('id', userId);
+
+      if (userError) throw userError;
+
+      toast.success('Assinatura apagada. A conta voltou a ser rascunho.');
+      onSubscriptionUpdate();
+    } catch (error) {
+      console.error('Error reverting subscription to draft:', error);
+      toast.error('Erro ao desfazer assinatura');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
   const updateUserPlanStatus = async (userId: string | undefined, subscriptionStatus: SubscriptionStatus) => {
     if (!userId) return;
 
@@ -974,6 +1028,35 @@ export default function SubscriptionManagement({
               </AlertDialogContent>
             </AlertDialog>
           )}
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" className="w-full" disabled={isUpdating}>
+                Apagar assinatura e voltar para rascunho
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Voltar conta para rascunho</AlertDialogTitle>
+                <AlertDialogDescription>
+                  A assinatura de "{userName}" será apagada e a conta volta ao estado de antes
+                  da assinatura: vitrine em rascunho (não publicada), sem aviso de plano vencido.
+                  Quando o lojista pagar pelo próprio painel, a compra conta como primeira compra
+                  e a conversão é enviada ao Meta e ao Google Ads. Use só para assinaturas criadas
+                  manualmente sem pagamento.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Voltar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleRevertToDraft}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Sim, voltar para rascunho
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </CardContent>
     </Card>
