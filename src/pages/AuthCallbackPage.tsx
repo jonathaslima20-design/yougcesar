@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { resolveActiveSession } from '@/lib/auth/simpleAuth';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { MERCHANT_OAUTH_HASH_KEY } from '@/lib/earlyMerchantOAuthCapture';
 
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
@@ -35,6 +36,33 @@ export default function AuthCallbackPage() {
         if (verifyError) {
           console.error('impersonation verifyOtp error:', verifyError);
           toast.error(`Link de impersonação inválido ou expirado: ${verifyError.message}`);
+          navigate('/login', { replace: true });
+          return;
+        }
+      }
+
+      // Merchant Google login (implicit flow): earlyMerchantOAuthCapture.ts moved
+      // the tokens out of the URL hash before the PKCE client could reject them.
+      const oauthHash = sessionStorage.getItem(MERCHANT_OAUTH_HASH_KEY);
+      if (oauthHash) {
+        sessionStorage.removeItem(MERCHANT_OAUTH_HASH_KEY);
+        const hashParams = new URLSearchParams(oauthHash);
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+        if (!accessToken || !refreshToken) {
+          if (cancelled) return;
+          toast.error(hashParams.get('error_description') || 'Não foi possível concluir o login com Google');
+          navigate('/login', { replace: true });
+          return;
+        }
+        const { error: setSessionError } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (cancelled) return;
+        if (setSessionError) {
+          console.error('[callback] setSession error:', setSessionError);
+          toast.error('Não foi possível concluir o login com Google. Tente novamente.');
           navigate('/login', { replace: true });
           return;
         }

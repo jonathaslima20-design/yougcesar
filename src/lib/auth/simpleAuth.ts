@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { supabaseGoogleImplicit } from '../supabaseGoogleImplicit';
 import type { User } from '@/types';
 import type { AttributionData } from '@/lib/attribution';
 import { hasWhatsAppContact } from '@/lib/utils';
@@ -589,11 +590,13 @@ export async function registerUser(
   }
 }
 
-// Start Google OAuth flow (redirects the browser to Google, then back to /auth/callback)
+// Start Google OAuth flow (redirects the browser to Google, then back to /auth/callback).
+// Implicit flow on purpose — see supabaseGoogleImplicit.ts (iOS in-app browsers
+// lose the PKCE code_verifier on the way back).
 export async function signInWithGoogle(): Promise<{ error: string | null }> {
   try {
     const referralCode = localStorage.getItem('vitrineturbo_ref_code');
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await supabaseGoogleImplicit.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/auth/callback${referralCode ? `?ref=${encodeURIComponent(referralCode)}` : ''}`,

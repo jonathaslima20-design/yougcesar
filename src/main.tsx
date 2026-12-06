@@ -4,6 +4,7 @@
 // BuyerRegisterPage.tsx), which sidesteps the whole problem. Re-add this
 // import to resume the escape attempt once detection is solved.
 // import './lib/inAppBrowserEscape';
+import './lib/earlyMerchantOAuthCapture';
 import './lib/earlyBuyerOAuthCapture';
 import './lib/earlyErpOAuthCapture';
 import './lib/earlyMercadoPagoOAuthCapture';
