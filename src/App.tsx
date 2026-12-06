@@ -63,6 +63,7 @@ const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicyPage.tsx'));
 const CookiesPolicyPage = lazy(() => import('@/pages/CookiesPolicyPage.tsx'));
 const TermsOfUsePage = lazy(() => import('@/pages/TermsOfUsePage.tsx'));
 const DataDeletionPage = lazy(() => import('@/pages/DataDeletionPage.tsx'));
+const EmailUnsubscribePage = lazy(() => import('@/pages/EmailUnsubscribePage.tsx'));
 const ReferralTermsPage = lazy(() => import('@/pages/ReferralTermsPage.tsx'));
 const BuyerLoginPage = lazy(() => import('@/pages/buyer/BuyerLoginPage.tsx'));
 const AffiliateLoginPage = lazy(() => import('@/pages/affiliate/AffiliateLoginPage.tsx'));
@@ -113,6 +114,7 @@ const UserDetailPage = lazy(() => import('@/pages/admin/UserDetailPage.tsx'));
 const CreateUserPage = lazy(() => import('@/pages/admin/CreateUserPage.tsx'));
 const AdminSettingsPage = lazy(() => import('@/pages/admin/SettingsPage.tsx'));
 const EmailProviderPage = lazy(() => import('@/pages/admin/EmailProviderPage.tsx'));
+const EmailAutomationsPage = lazy(() => import('@/pages/admin/EmailAutomationsPage.tsx'));
 const NetlifyIntegrationPage = lazy(() => import('@/pages/admin/NetlifyIntegrationPage.tsx'));
 const IntegrationProvidersPage = lazy(() => import('@/pages/admin/IntegrationProvidersPage.tsx'));
 const SubscriptionPlansPage = lazy(() => import('@/pages/admin/SubscriptionPlansPage.tsx'));
@@ -394,6 +396,7 @@ function AppContent() {
           <Route path="/termos-de-uso" element={<TermsOfUsePage />} />
           <Route path="/termos-indicacoes" element={<ReferralTermsPage />} />
           <Route path="/excluir-minha-conta" element={<DataDeletionPage />} />
+          <Route path="/descadastro" element={<EmailUnsubscribePage />} />
         </Route>
 
         {/* Affiliate Panel Routes (own sidebar layout, own auth guard via AffiliateLayout) */}
@@ -459,6 +462,7 @@ function AppContent() {
             <Route path="/admin/landing-visits" element={<LandingVisitsPage />} />
             <Route path="/admin/netlify" element={<NetlifyIntegrationPage />} />
             <Route path="/admin/email" element={<EmailProviderPage />} />
+            <Route path="/admin/comunicacao/automacoes" element={<EmailAutomationsPage />} />
             <Route path="/admin/integrations" element={<IntegrationProvidersPage />} />
             <Route path="/admin/help" element={<HelpManagementPage />} />
             <Route path="/admin/blog" element={<BlogManagementPage />} />

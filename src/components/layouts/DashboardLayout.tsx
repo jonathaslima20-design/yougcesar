@@ -10,6 +10,7 @@ import { GuideTip } from '@/components/dashboard/GuideTip';
 import { motion } from 'framer-motion';
 import { useEffect } from 'react';
 import { useSubscriptionModal } from '@/contexts/SubscriptionModalContext';
+import { useEmailOfferLink } from '@/hooks/useEmailOfferLink';
 
 export default function DashboardLayout() {
   const location = useLocation();
@@ -17,6 +18,7 @@ export default function DashboardLayout() {
   const { user } = useAuth();
   const isDraftStore = useIsDraftStore();
   const { openModal } = useSubscriptionModal();
+  useEmailOfferLink();
 
   useEffect(() => {
     window.scrollTo(0, 0);

@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Settings, LogOut, Menu, X, ShieldCheck, Gift, CreditCard, CircleHelp as HelpCircle, UsersRound, Wallet, Scale, UserX, Smartphone, Paintbrush, Palette, Megaphone, Globe, Link2, Bell, Tag, Newspaper, Handshake, Eye, Boxes, MessageSquareQuote, Percent, Receipt, MessageCircle, Radio, UserRound, SlidersHorizontal, BarChart3, LineChart, Sparkles, Store, Mail } from 'lucide-react';
+import { LayoutDashboard, Users, Settings, LogOut, Menu, X, ShieldCheck, Gift, CreditCard, CircleHelp as HelpCircle, UsersRound, Wallet, Scale, UserX, Smartphone, Paintbrush, Palette, Megaphone, Globe, Link2, Bell, Tag, Newspaper, Handshake, Eye, Boxes, MessageSquareQuote, Percent, Receipt, MessageCircle, Radio, UserRound, SlidersHorizontal, BarChart3, LineChart, Sparkles, Store, Mail, Send } from 'lucide-react';
 import { useLiveChatUnreadCount } from '@/hooks/useLiveChatUnreadCount';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/Logo';
@@ -63,6 +63,12 @@ export default function AdminSidebar({ mobileOpen = false, onMobileToggle }: Adm
         { name: 'Integrações (ERP)', href: '/admin/integrations', icon: Boxes, roles: ['admin'] },
         { name: 'Indicacoes', href: '/admin/referrals', icon: Gift, roles: ['admin', 'parceiro'] },
         { name: 'Partners', href: '/admin/partners', icon: Handshake, roles: ['admin'] },
+      ],
+    },
+    {
+      label: 'Comunicação',
+      items: [
+        { name: 'Automações de e-mail', href: '/admin/comunicacao/automacoes', icon: Send, roles: ['admin'] },
       ],
     },
     {

@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import PlanStatusBadge from '@/components/subscription/PlanStatusBadge';
+import { EmailPreferenceCard } from '@/components/dashboard/EmailPreferenceCard';
 import {
   Form,
   FormControl,
@@ -356,6 +357,8 @@ export default function AccountPage() {
           </CardContent>
         </Card>
       )}
+
+      <EmailPreferenceCard />
     </div>
   );
 }
