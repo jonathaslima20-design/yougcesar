@@ -102,6 +102,7 @@ function ForgotPasswordCard({ storeSlug, redirectTo }: { storeSlug: string; redi
             email={email.trim()}
             onVerified={() => setStep('password')}
             onChangeEmail={() => setStep('email')}
+            storeSlug={storeSlug}
             submitLabel="Continuar"
             buttonStyle={brand?.buttonStyle}
           />

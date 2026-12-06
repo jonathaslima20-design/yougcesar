@@ -12,6 +12,8 @@ interface EmailCodeStepProps {
   onChangeEmail?: () => void;
   submitLabel?: string;
   buttonStyle?: CSSProperties;
+  // Loja de onde veio o pedido: o e-mail sai com o nome e o logo dela.
+  storeSlug?: string;
   // O código já foi enviado por quem montou este passo (evita reenviar ao abrir).
   alreadySent?: boolean;
 }
@@ -27,6 +29,7 @@ export function EmailCodeStep({
   submitLabel = 'Confirmar código',
   buttonStyle,
   alreadySent = false,
+  storeSlug,
 }: EmailCodeStepProps) {
   const { sendEmailCode, verifyEmailCode } = useBuyerAuth();
   const [code, setCode] = useState('');
@@ -44,7 +47,7 @@ export function EmailCodeStep({
   const send = async () => {
     setSending(true);
     setError(null);
-    const { error: sendError } = await sendEmailCode(email);
+    const { error: sendError } = await sendEmailCode(email, storeSlug);
     setSending(false);
     if (sendError) {
       setError(sendError);

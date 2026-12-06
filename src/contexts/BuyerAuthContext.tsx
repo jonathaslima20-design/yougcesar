@@ -40,7 +40,7 @@ interface BuyerAuthContextType {
     whatsapp?: string;
     country_code?: string;
   }) => Promise<{ error: string | null; alreadyExists?: boolean }>;
-  sendEmailCode: (email: string) => Promise<{ error: string | null }>;
+  sendEmailCode: (email: string, storeSlug?: string) => Promise<{ error: string | null }>;
   verifyEmailCode: (email: string, token: string) => Promise<{ error: string | null }>;
   setPassword: (password: string) => Promise<{ error: string | null }>;
 }
@@ -129,7 +129,7 @@ export function BuyerAuthProvider({ children }: { children: ReactNode }) {
     return { error: null };
   };
 
-  const sendEmailCode = (email: string) => sendBuyerEmailCode(email);
+  const sendEmailCode = (email: string, storeSlug?: string) => sendBuyerEmailCode(email, storeSlug);
 
   const verifyEmailCode = async (email: string, token: string) => {
     const { customer: verified, error } = await verifyBuyerEmailCode(email, token);

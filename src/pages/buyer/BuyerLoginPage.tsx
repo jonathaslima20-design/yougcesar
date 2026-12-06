@@ -107,6 +107,7 @@ function LoginCard({ storeSlug, redirectTo }: { storeSlug?: string; redirectTo: 
             email={codeEmail}
             onVerified={finish}
             onChangeEmail={() => setMode('code-email')}
+            storeSlug={storeSlug}
             submitLabel="Entrar"
             buttonStyle={buttonStyle}
           />

@@ -183,10 +183,15 @@ export async function quickRegisterBuyer(data: {
 // Envia o código de 6 dígitos para um e-mail que já tem conta. Nunca cria
 // conta nova por aqui (shouldCreateUser: false): conta nova nasce no checkout
 // ou no cadastro, com nome e WhatsApp.
-export async function sendBuyerEmailCode(email: string): Promise<{ error: string | null }> {
+export async function sendBuyerEmailCode(email: string, storeSlug?: string): Promise<{ error: string | null }> {
   const { error } = await supabaseBuyer.auth.signInWithOtp({
     email: email.trim().toLowerCase(),
-    options: { shouldCreateUser: false },
+    // emailRedirectTo leva o slug da loja: o hook send-auth-email usa para pôr
+    // o nome e o logo da loja no e-mail.
+    options: {
+      shouldCreateUser: false,
+      ...(storeSlug ? { emailRedirectTo: `${window.location.origin}/${storeSlug}` } : {}),
+    },
   });
   if (error) {
     if (error.code === 'otp_disabled' || /signups not allowed|user not found/i.test(error.message || '')) {

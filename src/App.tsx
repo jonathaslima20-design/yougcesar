@@ -112,6 +112,7 @@ const UsersManagementPage = lazy(() => import('@/pages/admin/UsersManagementPage
 const UserDetailPage = lazy(() => import('@/pages/admin/UserDetailPage.tsx'));
 const CreateUserPage = lazy(() => import('@/pages/admin/CreateUserPage.tsx'));
 const AdminSettingsPage = lazy(() => import('@/pages/admin/SettingsPage.tsx'));
+const EmailProviderPage = lazy(() => import('@/pages/admin/EmailProviderPage.tsx'));
 const NetlifyIntegrationPage = lazy(() => import('@/pages/admin/NetlifyIntegrationPage.tsx'));
 const IntegrationProvidersPage = lazy(() => import('@/pages/admin/IntegrationProvidersPage.tsx'));
 const SubscriptionPlansPage = lazy(() => import('@/pages/admin/SubscriptionPlansPage.tsx'));
@@ -457,6 +458,7 @@ function AppContent() {
             <Route path="/admin/live-visitors" element={<LiveVisitorsPage />} />
             <Route path="/admin/landing-visits" element={<LandingVisitsPage />} />
             <Route path="/admin/netlify" element={<NetlifyIntegrationPage />} />
+            <Route path="/admin/email" element={<EmailProviderPage />} />
             <Route path="/admin/integrations" element={<IntegrationProvidersPage />} />
             <Route path="/admin/help" element={<HelpManagementPage />} />
             <Route path="/admin/blog" element={<BlogManagementPage />} />

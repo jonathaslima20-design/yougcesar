@@ -171,6 +171,7 @@ export function CheckoutContactStep({ storeSlug, onDone }: CheckoutContactStepPr
             email={email.trim()}
             onVerified={finish}
             onChangeEmail={() => setStep('contact')}
+            storeSlug={storeSlug}
             submitLabel="Continuar"
           />
         )}

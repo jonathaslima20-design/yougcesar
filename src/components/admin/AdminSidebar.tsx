@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Settings, LogOut, Menu, X, ShieldCheck, Gift, CreditCard, CircleHelp as HelpCircle, UsersRound, Wallet, Scale, UserX, Smartphone, Paintbrush, Palette, Megaphone, Globe, Link2, Bell, Tag, Newspaper, Handshake, Eye, Boxes, MessageSquareQuote, Percent, Receipt, MessageCircle, Radio, UserRound, SlidersHorizontal, BarChart3, LineChart, Sparkles, Store } from 'lucide-react';
+import { LayoutDashboard, Users, Settings, LogOut, Menu, X, ShieldCheck, Gift, CreditCard, CircleHelp as HelpCircle, UsersRound, Wallet, Scale, UserX, Smartphone, Paintbrush, Palette, Megaphone, Globe, Link2, Bell, Tag, Newspaper, Handshake, Eye, Boxes, MessageSquareQuote, Percent, Receipt, MessageCircle, Radio, UserRound, SlidersHorizontal, BarChart3, LineChart, Sparkles, Store, Mail } from 'lucide-react';
 import { useLiveChatUnreadCount } from '@/hooks/useLiveChatUnreadCount';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/Logo';
@@ -85,6 +85,7 @@ export default function AdminSidebar({ mobileOpen = false, onMobileToggle }: Adm
         { name: 'Rastreamento', href: '/admin/tracking', icon: Tag, roles: ['admin'] },
         { name: 'Monitoramento', href: '/admin/monitoring', icon: Eye, roles: ['admin'] },
         { name: 'Integracao Netlify', href: '/admin/netlify', icon: Globe, roles: ['admin'] },
+        { name: 'E-mail (Resend)', href: '/admin/email', icon: Mail, roles: ['admin'] },
         { name: 'Central de Ajuda', href: '/admin/help', icon: HelpCircle, roles: ['admin'] },
       ],
     },
