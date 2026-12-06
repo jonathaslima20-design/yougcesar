@@ -5,8 +5,8 @@ import { handleWebhook } from "./webhook.ts";
 import { handleUnsubscribe } from "./unsubscribe.ts";
 import { handleAdmin } from "./admin.ts";
 
-// Central de E-mails (Fase 1). Uma função, quatro rotas:
-//   POST /email-marketing/dispatch     pg_cron a cada 10 min (Bearer CRON_SECRET)
+// Central de E-mails. Uma função, quatro rotas:
+//   POST /email-marketing/dispatch     pg_cron a cada 5 min (Bearer CRON_SECRET)
 //   POST /email-marketing/webhook      eventos do Resend (assinatura Svix)
 //   POST /email-marketing/unsubscribe  descadastro (token assinado, sem login)
 //   POST /email-marketing/admin        tela do admin (JWT de um admin)

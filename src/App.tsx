@@ -115,6 +115,12 @@ const CreateUserPage = lazy(() => import('@/pages/admin/CreateUserPage.tsx'));
 const AdminSettingsPage = lazy(() => import('@/pages/admin/SettingsPage.tsx'));
 const EmailProviderPage = lazy(() => import('@/pages/admin/EmailProviderPage.tsx'));
 const EmailAutomationsPage = lazy(() => import('@/pages/admin/EmailAutomationsPage.tsx'));
+const EmailOverviewPage = lazy(() => import('@/pages/admin/EmailOverviewPage.tsx'));
+const EmailCampaignsPage = lazy(() => import('@/pages/admin/EmailCampaignsPage.tsx'));
+const EmailTemplatesPage = lazy(() => import('@/pages/admin/EmailTemplatesPage.tsx'));
+const EmailAudiencesPage = lazy(() => import('@/pages/admin/EmailAudiencesPage.tsx'));
+const EmailContactsPage = lazy(() => import('@/pages/admin/EmailContactsPage.tsx'));
+const EmailSettingsPage = lazy(() => import('@/pages/admin/EmailSettingsPage.tsx'));
 const NetlifyIntegrationPage = lazy(() => import('@/pages/admin/NetlifyIntegrationPage.tsx'));
 const IntegrationProvidersPage = lazy(() => import('@/pages/admin/IntegrationProvidersPage.tsx'));
 const SubscriptionPlansPage = lazy(() => import('@/pages/admin/SubscriptionPlansPage.tsx'));
@@ -462,7 +468,13 @@ function AppContent() {
             <Route path="/admin/landing-visits" element={<LandingVisitsPage />} />
             <Route path="/admin/netlify" element={<NetlifyIntegrationPage />} />
             <Route path="/admin/email" element={<EmailProviderPage />} />
+            <Route path="/admin/comunicacao" element={<EmailOverviewPage />} />
+            <Route path="/admin/comunicacao/campanhas" element={<EmailCampaignsPage />} />
             <Route path="/admin/comunicacao/automacoes" element={<EmailAutomationsPage />} />
+            <Route path="/admin/comunicacao/templates" element={<EmailTemplatesPage />} />
+            <Route path="/admin/comunicacao/publicos" element={<EmailAudiencesPage />} />
+            <Route path="/admin/comunicacao/contatos" element={<EmailContactsPage />} />
+            <Route path="/admin/comunicacao/config" element={<EmailSettingsPage />} />
             <Route path="/admin/integrations" element={<IntegrationProvidersPage />} />
             <Route path="/admin/help" element={<HelpManagementPage />} />
             <Route path="/admin/blog" element={<BlogManagementPage />} />

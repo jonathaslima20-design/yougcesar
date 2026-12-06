@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Settings, LogOut, Menu, X, ShieldCheck, Gift, CreditCard, CircleHelp as HelpCircle, UsersRound, Wallet, Scale, UserX, Smartphone, Paintbrush, Palette, Megaphone, Globe, Link2, Bell, Tag, Newspaper, Handshake, Eye, Boxes, MessageSquareQuote, Percent, Receipt, MessageCircle, Radio, UserRound, SlidersHorizontal, BarChart3, LineChart, Sparkles, Store, Mail, Send } from 'lucide-react';
+import { LayoutDashboard, Users, Settings, LogOut, Menu, X, ShieldCheck, Gift, CreditCard, CircleHelp as HelpCircle, UsersRound, Wallet, Scale, UserX, Smartphone, Paintbrush, Palette, Megaphone, Globe, Link2, Bell, Tag, Newspaper, Handshake, Eye, Boxes, MessageSquareQuote, Percent, Receipt, MessageCircle, Radio, UserRound, SlidersHorizontal, BarChart3, LineChart, Sparkles, Store, Mail, Send, LayoutTemplate, Contact, Settings2 } from 'lucide-react';
 import { useLiveChatUnreadCount } from '@/hooks/useLiveChatUnreadCount';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/Logo';
@@ -68,7 +68,14 @@ export default function AdminSidebar({ mobileOpen = false, onMobileToggle }: Adm
     {
       label: 'Comunicação',
       items: [
-        { name: 'Automações de e-mail', href: '/admin/comunicacao/automacoes', icon: Send, roles: ['admin'] },
+        { name: 'Visão geral', href: '/admin/comunicacao', icon: BarChart3, roles: ['admin'], end: true },
+        { name: 'Campanhas', href: '/admin/comunicacao/campanhas', icon: Megaphone, roles: ['admin'] },
+        { name: 'Automações', href: '/admin/comunicacao/automacoes', icon: Send, roles: ['admin'] },
+        { name: 'Templates', href: '/admin/comunicacao/templates', icon: LayoutTemplate, roles: ['admin'] },
+        { name: 'Públicos', href: '/admin/comunicacao/publicos', icon: UsersRound, roles: ['admin'] },
+        { name: 'Contatos', href: '/admin/comunicacao/contatos', icon: Contact, roles: ['admin'] },
+        { name: 'Notificações (sino)', href: '/admin/notifications', icon: Bell, roles: ['admin'] },
+        { name: 'Configurações de e-mail', href: '/admin/comunicacao/config', icon: Settings2, roles: ['admin'] },
       ],
     },
     {
@@ -86,7 +93,6 @@ export default function AdminSidebar({ mobileOpen = false, onMobileToggle }: Adm
     {
       label: 'Sistema',
       items: [
-        { name: 'Notificacoes', href: '/admin/notifications', icon: Bell, roles: ['admin'] },
         { name: 'Configuracoes', href: '/admin/settings', icon: Settings, roles: ['admin'] },
         { name: 'Rastreamento', href: '/admin/tracking', icon: Tag, roles: ['admin'] },
         { name: 'Monitoramento', href: '/admin/monitoring', icon: Eye, roles: ['admin'] },

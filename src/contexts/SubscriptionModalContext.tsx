@@ -1,5 +1,20 @@
 import React, { createContext, useContext, useState, useCallback, useRef, ReactNode } from 'react';
 import type { LimitReason } from '@/types';
+import { logActivity } from '@/lib/activityLogger';
+
+// Registra que o lojista abriu a escolha de planos (alimenta a automação de
+// checkout abandonado). No máximo uma vez a cada 30 minutos por aba.
+function logModalOpened() {
+  try {
+    const key = 'vt_plan_modal_logged_at';
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last < 30 * 60_000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    // sessionStorage indisponível: registra mesmo assim
+  }
+  logActivity('subscription.modal_opened', 'Abriu a escolha de planos', 'subscription');
+}
 
 export interface OfferDiscountInfo {
   offer_id: string;
@@ -48,6 +63,7 @@ export function SubscriptionModalProvider({ children }: { children: ReactNode })
 
   const openModal = useCallback((forced = false, reason: LimitReason = null) => {
     isForcedRef.current = forced;
+    logModalOpened();
     setIsOpen(true);
     setIsForced(forced);
     setLimitReason(reason);
@@ -55,6 +71,7 @@ export function SubscriptionModalProvider({ children }: { children: ReactNode })
 
   const openModalWithOffer = useCallback((offer: OfferDiscountInfo) => {
     setOfferDiscount(offer);
+    logModalOpened();
     setIsOpen(true);
     setIsForced(false);
     setLimitReason(null);

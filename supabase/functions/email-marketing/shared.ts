@@ -38,10 +38,15 @@ export interface Settings {
   footer_text: string;
   webhook_secret: string;
   unsubscribe_secret: string;
+  monthly_limit: number;
   last_run_at: string | null;
   last_run_summary: Record<string, unknown> | null;
   last_run_error: string | null;
 }
+
+export type Topic = "novidades" | "dicas" | "ofertas";
+export type Language = "pt" | "es" | "en";
+export type ButtonTarget = "nenhum" | "painel" | "planos" | "assinatura" | "loja" | "url";
 
 export interface Automation {
   key: string;
@@ -51,7 +56,20 @@ export interface Automation {
   enabled: boolean;
   enabled_at: string | null;
   position: number;
+  topic: Topic | null;
+  control_percent: number;
+  max_lateness_hours: number | null;
+  group_label: string | null;
 }
+
+// Conteúdo de um e-mail: assunto, pré-texto e blocos (ver blocks.ts).
+export interface Content {
+  subject: string;
+  preheader: string;
+  blocks: unknown[];
+}
+
+export type Translations = Partial<Record<"es" | "en", Content>>;
 
 export interface Step {
   id: string;
@@ -64,9 +82,14 @@ export interface Step {
   heading: string;
   body: string;
   button_label: string;
-  button_target: "nenhum" | "painel" | "planos" | "assinatura" | "loja";
+  button_target: ButtonTarget;
   offer_id: string | null;
   offer_valid_hours: number;
+  blocks: unknown[] | null;
+  ab_enabled: boolean;
+  variant_b: Partial<Content> | null;
+  ab_winner: "a" | "b" | null;
+  translations: Translations;
 }
 
 export interface Merchant {
@@ -86,10 +109,38 @@ export interface Merchant {
   managed_by_partner_id: string | null;
   onboarding_completed_steps: string[] | null;
   billing_provider: string | null;
+  language: string | null;
+  last_login_at: string | null;
 }
 
 export const MERCHANT_COLUMNS =
-  "id, email, name, owner_name, slug, role, plan_status, is_blocked, created_at, storefront_ready_at, subscription_end_date, payment_failed_at, referred_by, managed_by_partner_id, onboarding_completed_steps, billing_provider";
+  "id, email, name, owner_name, slug, role, plan_status, is_blocked, created_at, storefront_ready_at, subscription_end_date, payment_failed_at, referred_by, managed_by_partner_id, onboarding_completed_steps, billing_provider, language, last_login_at";
+
+export function languageOf(merchant: Pick<Merchant, "language"> | null | undefined): Language {
+  const lang = (merchant?.language || "").toLowerCase();
+  if (lang.startsWith("es")) return "es";
+  if (lang.startsWith("en")) return "en";
+  return "pt";
+}
+
+// Número estável entre 0 e 1 a partir de um texto (sorteio do A/B e do grupo de controle).
+export function hashToUnit(value: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 10000) / 10000;
+}
+
+export async function loadMerchants(admin: Admin, ids: string[]): Promise<Map<string, Merchant>> {
+  const map = new Map<string, Merchant>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data } = await admin.from("users").select(MERCHANT_COLUMNS).in("id", ids.slice(i, i + 200));
+    for (const m of (data || []) as Merchant[]) map.set(m.id, m);
+  }
+  return map;
+}
 
 export async function loadSettings(admin: Admin): Promise<Settings> {
   const { data, error } = await admin.from("email_marketing_settings").select("*").eq("id", 1).maybeSingle();

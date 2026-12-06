@@ -23,6 +23,7 @@ import { usePartnerDashboardStats } from '@/hooks/usePartnerDashboardStats';
 import { usePartnerCommissionStats } from '@/hooks/usePartnerCommissionStats';
 import SubscriptionManagement from '@/components/admin/SubscriptionManagement';
 import UserActivityLog from '@/components/admin/UserActivityLog';
+import EmailHistory from '@/components/admin/email/EmailHistory';
 import PlanStatusBadge from '@/components/subscription/PlanStatusBadge';
 import { generateReferralLink } from '@/lib/referralUtils';
 import { formatCurrencyI18n } from '@/lib/i18n';
@@ -887,12 +888,13 @@ export default function UserDetailPage() {
               </div>
 
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="w-full grid grid-cols-5 h-10">
+                <TabsList className="w-full grid grid-cols-6 h-10">
                   <TabsTrigger value="visao-geral" className="text-xs sm:text-sm">Visão Geral</TabsTrigger>
                   <TabsTrigger value="pedidos" className="text-xs sm:text-sm">Pedidos</TabsTrigger>
                   <TabsTrigger value="assinatura" className="text-xs sm:text-sm">Assinatura</TabsTrigger>
                   <TabsTrigger value="indicacoes" className="text-xs sm:text-sm">Indicações</TabsTrigger>
                   <TabsTrigger value="atividade" className="text-xs sm:text-sm">Atividade</TabsTrigger>
+                  <TabsTrigger value="emails" className="text-xs sm:text-sm">E-mails</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="visao-geral" className="mt-5 space-y-5">
@@ -923,6 +925,14 @@ export default function UserDetailPage() {
                   <Card>
                     <CardContent className="pt-6">
                       <UserActivityLog userId={userId!} />
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                <TabsContent value="emails" className="mt-5">
+                  <Card>
+                    <CardContent className="pt-6">
+                      <EmailHistory userId={userId!} />
                     </CardContent>
                   </Card>
                 </TabsContent>

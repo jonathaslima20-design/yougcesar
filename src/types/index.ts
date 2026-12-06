@@ -115,6 +115,7 @@ export type ActivityAction =
   | 'appearance.update'
   | 'order.status_change'
   | 'subscription.plan_selected'
+  | 'subscription.modal_opened'
   | 'subscription.activated'
   | 'subscription.expired'
   | 'payment.pix_generated'

@@ -27,6 +27,7 @@ const ACTION_CONFIG: Record<string, { icon: typeof Package; color: string; label
   'appearance.update': { icon: Palette, color: 'text-pink-500 bg-pink-50 dark:bg-pink-950', label: 'Aparência' },
   'order.status_change': { icon: ShoppingCart, color: 'text-orange-500 bg-orange-50 dark:bg-orange-950', label: 'Pedidos' },
   'subscription.plan_selected': { icon: Tag, color: 'text-violet-500 bg-violet-50 dark:bg-violet-950', label: 'Assinatura' },
+  'subscription.modal_opened': { icon: Tag, color: 'text-violet-400 bg-violet-50 dark:bg-violet-950', label: 'Assinatura' },
   'subscription.activated': { icon: CreditCard, color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-950', label: 'Assinatura' },
   'subscription.expired': { icon: Clock, color: 'text-red-500 bg-red-50 dark:bg-red-950', label: 'Assinatura' },
   'payment.pix_generated': { icon: QrCode, color: 'text-cyan-500 bg-cyan-50 dark:bg-cyan-950', label: 'Pagamento' },
