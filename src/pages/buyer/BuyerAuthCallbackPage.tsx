@@ -25,7 +25,7 @@ export default function BuyerAuthCallbackPage() {
       if (error) {
         toast.error(error);
         const storeSlug = searchParams.get('loja');
-        navigate(storeSlug ? `/conta/entrar?loja=${storeSlug}` : '/conta/entrar', { replace: true });
+        navigate(storeSlug ? `/${storeSlug}/conta/entrar` : '/conta/entrar', { replace: true });
         return;
       }
 

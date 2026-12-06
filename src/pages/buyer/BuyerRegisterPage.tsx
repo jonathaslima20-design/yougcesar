@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
 import { Loader, CircleAlert as AlertCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -30,12 +29,13 @@ import {
 } from '@/components/ui/form';
 import { PhoneInputWithCountry } from '@/components/ui/phone-input-with-country';
 import { useBuyerAuth } from '@/contexts/BuyerAuthContext';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { cleanWhatsAppNumber } from '@/lib/utils';
 import GoogleIcon from '@/components/icons/GoogleIcon';
-import { StoreBrand } from '@/components/corretor/StoreBrand';
+import { useStoreAuthBrand } from '@/components/buyer/StoreAuthShell';
+import { BuyerAuthFrame, useBuyerAuthRouteContext } from '@/components/buyer/BuyerAuthFrame';
 import { joinStore } from '@/lib/buyerStore';
 import { BUYER_GOOGLE_LOGIN_ENABLED } from '@/lib/buyerGoogleAuthFlag';
+import { buyerLoginPath } from '@/lib/buyerPaths';
 
 const formSchema = z
   .object({
@@ -53,21 +53,18 @@ const formSchema = z
 
 type FormValues = z.infer<typeof formSchema>;
 
-export default function BuyerRegisterPage() {
+function RegisterCard() {
+  const brand = useStoreAuthBrand();
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const { signUp, signInWithGoogle } = useBuyerAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams] = useSearchParams();
 
-  const storeSlug = searchParams.get('loja') || undefined;
-  const redirectTo =
-    (location.state as { from?: string } | null)?.from ||
-    searchParams.get('from') ||
-    (storeSlug ? `/${storeSlug}/conta/pedidos` : '/conta/pedidos');
-  const loginLink = storeSlug ? `/conta/entrar?loja=${storeSlug}` : '/conta/entrar';
+  const { storeSlug, redirectTo } = useBuyerAuthRouteContext((slug) =>
+    slug ? `/${slug}/conta/pedidos` : '/conta/pedidos'
+  );
+  const loginLink = storeSlug ? buyerLoginPath(storeSlug) : '/conta/entrar';
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
@@ -122,34 +119,13 @@ export default function BuyerRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background relative overflow-hidden">
-      <div className="absolute inset-0 grid-bg opacity-40 pointer-events-none" />
-      <div className="fixed top-4 right-4 z-50">
-        <ThemeToggle />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-md relative z-10"
-      >
-        {storeSlug && (
-          <div className="flex justify-center mb-8">
-            <StoreBrand storeSlug={storeSlug} />
-          </div>
-        )}
-
-        {storeSlug && (
-          <Link to={`/${storeSlug}`} className="mb-3 inline-block text-sm text-muted-foreground hover:underline">
-            ← Voltar para a loja
-          </Link>
-        )}
-        <Card className="shadow-xl border-border/50 backdrop-blur-sm">
+        <Card className="shadow-sm">
           <CardHeader className="space-y-2 px-7 pt-7">
-            <CardTitle className="text-2xl text-center page-title">Criar Conta</CardTitle>
+            <CardTitle className="text-2xl text-center">Criar conta</CardTitle>
             <CardDescription className="text-center text-[14px]">
-              Crie sua conta pra comprar e acompanhar seus pedidos em qualquer loja
+              {brand
+                ? `Crie sua conta para comprar e acompanhar seus pedidos na ${brand.storeName}`
+                : 'Crie sua conta para comprar e acompanhar seus pedidos'}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-7">
@@ -262,9 +238,9 @@ export default function BuyerRegisterPage() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full" disabled={isLoading} style={brand?.buttonStyle}>
                   {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Criar Conta
+                  Criar conta
                 </Button>
               </form>
             </Form>
@@ -278,7 +254,14 @@ export default function BuyerRegisterPage() {
             </div>
           </CardFooter>
         </Card>
-      </motion.div>
-    </div>
+  );
+}
+
+export default function BuyerRegisterPage() {
+  const { storeSlug } = useBuyerAuthRouteContext(() => '');
+  return (
+    <BuyerAuthFrame storeSlug={storeSlug}>
+      <RegisterCard />
+    </BuyerAuthFrame>
   );
 }

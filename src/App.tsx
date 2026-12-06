@@ -72,6 +72,7 @@ const AffiliateReportsPage = lazy(() => import('@/pages/affiliate/AffiliateRepor
 const AffiliateCatalogPage = lazy(() => import('@/pages/affiliate/AffiliateCatalogPage.tsx'));
 const AffiliateProfilePage = lazy(() => import('@/pages/affiliate/AffiliateProfilePage.tsx'));
 const BuyerRegisterPage = lazy(() => import('@/pages/buyer/BuyerRegisterPage.tsx'));
+const BuyerForgotPasswordPage = lazy(() => import('@/pages/buyer/BuyerForgotPasswordPage.tsx'));
 const LegacyContaRedirect = lazy(() => import('@/pages/buyer/LegacyContaRedirect'));
 const BuyerOverviewPage = lazy(() => import('@/pages/buyer/BuyerOverviewPage.tsx'));
 const BuyerOrdersPage = lazy(() => import('@/pages/buyer/BuyerOrdersPage.tsx'));
@@ -351,6 +352,10 @@ function AppContent() {
           <Route path="/conta/entrar" element={<BuyerLoginPage />} />
           <Route path="/conta/cadastro" element={<BuyerRegisterPage />} />
           <Route path="/conta/auth/callback" element={<BuyerAuthCallbackPage />} />
+          {/* Store-branded access screens (logo, colors and name of the store). */}
+          <Route path="/:slug/conta/entrar" element={<BuyerLoginPage />} />
+          <Route path="/:slug/conta/cadastro" element={<BuyerRegisterPage />} />
+          <Route path="/:slug/conta/recuperar-senha" element={<BuyerForgotPasswordPage />} />
           {/* Buyer area lives inside each store (/:slug/conta/*) and only ever shows that
               store's data. Old platform-wide /conta/* links are forwarded to the right store. */}
           <Route path="/:slug/conta" element={<BuyerAccountLayout />}>

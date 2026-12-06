@@ -37,7 +37,7 @@ export async function registerBuyer(
   email: string,
   password: string,
   data: { full_name: string; whatsapp?: string; country_code?: string }
-): Promise<{ customer: Customer | null; error: string | null }> {
+): Promise<{ customer: Customer | null; error: string | null; alreadyExists?: boolean }> {
   const normalizedEmail = email.trim().toLowerCase();
 
   const { data: authData, error: authError } = await supabaseBuyer.auth.signUp({
@@ -46,8 +46,12 @@ export async function registerBuyer(
   });
 
   if (authError) {
-    if (authError.message?.includes('already registered') || authError.message?.includes('already in use')) {
-      return { customer: null, error: 'Já existe uma conta com este e-mail. Entre para continuar.' };
+    if (
+      authError.code === 'user_already_exists' ||
+      authError.message?.includes('already registered') ||
+      authError.message?.includes('already in use')
+    ) {
+      return { customer: null, error: 'Já existe uma conta com este e-mail. Entre para continuar.', alreadyExists: true };
     }
     return { customer: null, error: authError.message || 'Erro ao criar conta' };
   }
@@ -150,6 +154,106 @@ export async function updateBuyerCpf(customerId: string, cpf: string): Promise<C
   if (error || !customer) return null;
   storeCustomer(customer);
   return customer;
+}
+
+function randomPassword(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Compra sem senha: cria a conta do comprador por trás, com uma senha
+// aleatória que ninguém conhece. A sessão fica neste navegador; para voltar em
+// outro aparelho o comprador entra com código por e-mail (ou define uma senha
+// em "Esqueci minha senha"). alreadyExists avisa que o e-mail já tem conta e
+// o comprador precisa provar que é dele (código ou senha).
+export async function quickRegisterBuyer(data: {
+  email: string;
+  full_name: string;
+  whatsapp?: string;
+  country_code?: string;
+}): Promise<{ customer: Customer | null; error: string | null; alreadyExists?: boolean }> {
+  return registerBuyer(data.email, randomPassword(), {
+    full_name: data.full_name,
+    whatsapp: data.whatsapp,
+    country_code: data.country_code,
+  });
+}
+
+// Envia o código de 6 dígitos para um e-mail que já tem conta. Nunca cria
+// conta nova por aqui (shouldCreateUser: false): conta nova nasce no checkout
+// ou no cadastro, com nome e WhatsApp.
+export async function sendBuyerEmailCode(email: string): Promise<{ error: string | null }> {
+  const { error } = await supabaseBuyer.auth.signInWithOtp({
+    email: email.trim().toLowerCase(),
+    options: { shouldCreateUser: false },
+  });
+  if (error) {
+    if (error.code === 'otp_disabled' || /signups not allowed|user not found/i.test(error.message || '')) {
+      return { error: 'Não encontramos uma conta com este e-mail.' };
+    }
+    if (error.status === 429 || /rate limit|security purposes/i.test(error.message || '')) {
+      return { error: 'Aguarde um minuto antes de pedir outro código.' };
+    }
+    return { error: error.message || 'Não foi possível enviar o código' };
+  }
+  return { error: null };
+}
+
+// Confere o código e abre a sessão. Se a conta existe no login mas ainda não
+// tem perfil de comprador (ex.: e-mail de um lojista), o perfil é criado aqui.
+export async function verifyBuyerEmailCode(
+  email: string,
+  token: string
+): Promise<{ customer: Customer | null; error: string | null }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const { data, error } = await supabaseBuyer.auth.verifyOtp({
+    email: normalizedEmail,
+    token: token.replace(/\D/g, ''),
+    type: 'email',
+  });
+
+  if (error || !data.user) {
+    if (/expired|invalid/i.test(error?.message || '')) {
+      return { customer: null, error: 'Código inválido ou expirado. Confira ou peça um novo.' };
+    }
+    return { customer: null, error: error?.message || 'Não foi possível confirmar o código' };
+  }
+
+  const { data: existing } = await supabaseBuyer
+    .from('customers')
+    .select('*')
+    .eq('id', data.user.id)
+    .maybeSingle();
+
+  if (existing) {
+    storeCustomer(existing);
+    return { customer: existing, error: null };
+  }
+
+  const { data: created, error: createError } = await supabaseBuyer
+    .from('customers')
+    .upsert({ id: data.user.id, email: normalizedEmail, full_name: normalizedEmail.split('@')[0] })
+    .select()
+    .single();
+
+  if (createError || !created) {
+    return { customer: null, error: createError?.message || 'Erro ao criar perfil de comprador' };
+  }
+  storeCustomer(created);
+  return { customer: created, error: null };
+}
+
+// Define (ou troca) a senha do comprador logado — usado depois do código em
+// "Esqueci minha senha".
+export async function setBuyerPassword(password: string): Promise<{ error: string | null }> {
+  const { error } = await supabaseBuyer.auth.updateUser({ password });
+  if (error) {
+    if (error.code === 'same_password') return { error: null };
+    if (error.code === 'weak_password') return { error: 'Escolha uma senha mais forte (mínimo 6 caracteres).' };
+    return { error: error.message || 'Não foi possível salvar a nova senha' };
+  }
+  return { error: null };
 }
 
 export async function logoutBuyer(): Promise<void> {

@@ -44,7 +44,6 @@ import { PhoneInputWithCountry, COUNTRIES } from '@/components/ui/phone-input-wi
 import { useInventoryEnabledForStore } from '@/hooks/useInventoryEnabled';
 import { useCouponValidation } from '@/hooks/useCouponValidation';
 import { useCheckoutSettingsForStore } from '@/hooks/useCheckoutSettings';
-import { useBuyerAuth } from '@/contexts/BuyerAuthContext';
 import { toast } from 'sonner';
 import { Progress } from '@/components/ui/progress';
 import { fetchAddressByCep } from '@/lib/viaCep';
@@ -124,7 +123,6 @@ export default function CartModal({
   const [cartTotalWeightKg, setCartTotalWeightKg] = useState(0);
 
   const navigate = useNavigate();
-  const { customer: buyerAccount } = useBuyerAuth();
   const orderMode: 'whatsapp' | 'ecommerce' = checkoutSettings.onlinePaymentEnabled ? 'ecommerce' : 'whatsapp';
 
   const enabledPaymentMethods = checkoutSettings.paymentMethods.filter(m => m.enabled);
@@ -538,17 +536,12 @@ export default function CartModal({
   ];
 
   // Online payment no longer collects address/payment method inside this
-  // modal — it hands off to a dedicated checkout step (auth gate already
-  // enforced there) so returning buyers can reuse a saved address instead of
-  // re-typing everything on top of a giant single-screen form.
+  // modal — it hands off to a dedicated checkout step. No login screen in
+  // between: the checkout itself asks for contact (name, e-mail, WhatsApp)
+  // and creates the buyer account behind the scenes ("compra sem senha").
   const goToOnlineCheckout = () => {
     onOpenChange(false);
-    if (!buyerAccount) {
-      // replace: Back from the login screen returns to the store, not to the cart step.
-      navigate(`/conta/entrar?loja=${corretor.slug}`, { replace: true, state: { from: `/${corretor.slug}/pedido/endereco` } });
-    } else {
-      navigate(`/${corretor.slug}/pedido/endereco`);
-    }
+    navigate(`/${corretor.slug}/pedido/endereco`);
   };
 
   const handleSendOrder = async () => {

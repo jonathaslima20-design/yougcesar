@@ -30,6 +30,7 @@ import { geocodeCep } from '@/lib/geocoding';
 import { haversineDistanceKm } from '@/lib/distance';
 import { formatCpfCnpj, isValidCpfCnpj } from '@/lib/document';
 import { OrderItemsSummary } from '@/components/buyer/OrderItemsSummary';
+import { CheckoutContactStep } from '@/components/buyer/CheckoutContactStep';
 
 interface ManualAddress {
   street: string;
@@ -101,7 +102,7 @@ export default function CheckoutAddressPage() {
   const { customer: buyerAccount, loading: authLoading, saveCpf } = useBuyerAuth();
   const accountLink = buyerAccount
     ? `/${slug}/conta`
-    : `/conta/entrar?loja=${slug}&from=${encodeURIComponent(location.pathname)}`;
+    : `/${slug}/conta/entrar?from=${encodeURIComponent(location.pathname)}`;
   const { settings: checkoutSettings } = useCheckoutSettingsForStore(corretor?.id);
   // autoDeductStock nao e lido aqui: a baixa deste fluxo acontece no webhook
   // de pagamento, na aprovacao. inventoryEnabled ainda serve para revalidar
@@ -138,14 +139,6 @@ export default function CheckoutAddressPage() {
   const [cartTotalWeightKg, setCartTotalWeightKg] = useState(0);
 
   const hasItems = cart.items.length > 0 || cart.distributions.length > 0;
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!buyerAccount) {
-      // replace: Back from the login screen returns to the store, not into this page (which would redirect again).
-      navigate(`/conta/entrar?loja=${slug}`, { replace: true, state: { from: `/${slug}/pedido/endereco` } });
-    }
-  }, [authLoading, buyerAccount, navigate, slug]);
 
   useEffect(() => {
     if (!corretorLoading && !hasItems) {
@@ -642,7 +635,7 @@ export default function CheckoutAddressPage() {
     }
   };
 
-  if (corretorLoading || authLoading || !corretor || !buyerAccount) {
+  if (corretorLoading || authLoading || !corretor) {
     return (
       <div className="flex items-center justify-center py-16">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -671,6 +664,17 @@ export default function CheckoutAddressPage() {
         {/* Coluna do formulário: no mobile fica em cima (ordem 1); no desktop
             passa para a direita, com o resumo assumindo a esquerda. */}
         <div className="order-1 lg:order-2 space-y-6">
+        {/* Compra sem senha: sem conta, o checkout começa pelos dados de
+            contato e cria a conta por trás antes de seguir para a entrega. */}
+        {!buyerAccount ? (
+          <CheckoutContactStep
+            storeSlug={corretor.slug || slug || ''}
+            onDone={({ whatsapp }) => {
+              if (whatsapp) setWhatsappFallback(whatsapp);
+            }}
+          />
+        ) : (
+        <>
         {(allDeliveryOptions.length > 0 || shippingQuotesLoading || shippingQuotesError) && (
           <Card className={cn(allDeliveryOptions.length > 0 && !selectedDeliveryOption && 'border-primary ring-1 ring-primary/30')}>
             <CardHeader className="pb-4">
@@ -942,6 +946,8 @@ export default function CheckoutAddressPage() {
           </CardContent>
         </Card>
         )}
+        </>
+        )}
         </div>
 
         {/* Coluna de resumo: no mobile fica embaixo do formulário (ordem 2);
@@ -1032,10 +1038,16 @@ export default function CheckoutAddressPage() {
               </div>
             )}
 
-            <Button onClick={handleContinue} disabled={submitting} className="w-full" size="lg">
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Continuar para pagamento
-            </Button>
+            {buyerAccount ? (
+              <Button onClick={handleContinue} disabled={submitting} className="w-full" size="lg">
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Continuar para pagamento
+              </Button>
+            ) : (
+              <p className="text-xs text-center text-muted-foreground">
+                Preencha seus dados para escolher a entrega e pagar.
+              </p>
+            )}
           </CardContent>
         </Card>
         </div>

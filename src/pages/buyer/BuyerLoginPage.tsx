@@ -1,39 +1,28 @@
 import { useState } from 'react';
-import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
 import { Loader, CircleAlert as AlertCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { Label } from '@/components/ui/label';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useBuyerAuth } from '@/contexts/BuyerAuthContext';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
 import GoogleIcon from '@/components/icons/GoogleIcon';
-import { StoreBrand } from '@/components/corretor/StoreBrand';
+import { useStoreAuthBrand } from '@/components/buyer/StoreAuthShell';
+import { BuyerAuthFrame, useBuyerAuthRouteContext } from '@/components/buyer/BuyerAuthFrame';
+import { EmailCodeStep } from '@/components/buyer/EmailCodeStep';
 import { joinStore } from '@/lib/buyerStore';
 import { BUYER_GOOGLE_LOGIN_ENABLED } from '@/lib/buyerGoogleAuthFlag';
+import { BUYER_EMAIL_CODE_ENABLED } from '@/lib/buyerEmailCodeFlag';
+import { buyerForgotPasswordPath, buyerRegisterPath } from '@/lib/buyerPaths';
 
 const formSchema = z.object({
   email: z.string().email('Email inválido'),
@@ -42,21 +31,24 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export default function BuyerLoginPage() {
+function LoginCard({ storeSlug, redirectTo }: { storeSlug?: string; redirectTo: string }) {
+  const brand = useStoreAuthBrand();
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'password' | 'code-email' | 'code-verify'>('password');
+  const [codeEmail, setCodeEmail] = useState('');
   const { signIn, signInWithGoogle } = useBuyerAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams] = useSearchParams();
 
-  const storeSlug = searchParams.get('loja') || undefined;
-  const redirectTo =
-    (location.state as { from?: string } | null)?.from ||
-    searchParams.get('from') ||
-    (storeSlug ? `/${storeSlug}/conta/pedidos` : '/conta/pedidos');
-  const registerLink = storeSlug ? `/conta/cadastro?loja=${storeSlug}` : '/conta/cadastro';
+  const registerLink = storeSlug ? buyerRegisterPath(storeSlug) : '/conta/cadastro';
+  const forgotLink = storeSlug ? buyerForgotPasswordPath(storeSlug, redirectTo) : null;
+
+  const finish = async () => {
+    if (storeSlug) await joinStore(storeSlug);
+    toast.success('Login realizado com sucesso!');
+    navigate(redirectTo, { replace: true });
+  };
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
@@ -84,56 +76,77 @@ export default function BuyerLoginPage() {
       const { error } = await signIn(data.email, data.password);
       if (error) {
         setLoginError(error);
-        toast.error(error);
         return;
       }
-      if (storeSlug) await joinStore(storeSlug);
-      toast.success('Login realizado com sucesso!');
-      navigate(redirectTo, { replace: true });
+      await finish();
     } finally {
       setIsLoading(false);
     }
   };
 
+  const buttonStyle = brand?.buttonStyle;
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background relative overflow-hidden">
-      <div className="absolute inset-0 grid-bg opacity-40 pointer-events-none" />
-      <div className="fixed top-4 right-4 z-50">
-        <ThemeToggle />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-md relative z-10"
-      >
-        {storeSlug && (
-          <div className="flex justify-center mb-8">
-            <StoreBrand storeSlug={storeSlug} />
-          </div>
+    <Card className="shadow-sm">
+      <CardHeader className="space-y-2 px-7 pt-7">
+        <CardTitle className="text-2xl text-center">Entrar</CardTitle>
+        <CardDescription className="text-center text-[14px]">
+          {brand ? `Acompanhe seus pedidos na ${brand.storeName}` : 'Entre na sua conta para acompanhar seus pedidos'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="px-7">
+        {loginError && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{loginError}</AlertDescription>
+          </Alert>
         )}
 
-        {storeSlug && (
-          <Link to={`/${storeSlug}`} className="mb-3 inline-block text-sm text-muted-foreground hover:underline">
-            ← Voltar para a loja
-          </Link>
-        )}
-        <Card className="shadow-xl border-border/50 backdrop-blur-sm">
-          <CardHeader className="space-y-2 px-7 pt-7">
-            <CardTitle className="text-2xl text-center page-title">Entrar</CardTitle>
-            <CardDescription className="text-center text-[14px]">
-              Entre na sua conta de comprador para acompanhar seus pedidos
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-7">
-            {loginError && (
-              <Alert variant="destructive" className="mb-4">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{loginError}</AlertDescription>
-              </Alert>
-            )}
-
+        {mode === 'code-verify' ? (
+          <EmailCodeStep
+            email={codeEmail}
+            onVerified={finish}
+            onChangeEmail={() => setMode('code-email')}
+            submitLabel="Entrar"
+            buttonStyle={buttonStyle}
+          />
+        ) : mode === 'code-email' ? (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!z.string().email().safeParse(codeEmail.trim()).success) {
+                setLoginError('Informe um e-mail válido');
+                return;
+              }
+              setLoginError(null);
+              setMode('code-verify');
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="code-email">E-mail</Label>
+              <Input
+                id="code-email"
+                type="email"
+                placeholder="seu@email.com"
+                value={codeEmail}
+                onChange={(e) => setCodeEmail(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <Button type="submit" className="w-full" style={buttonStyle}>
+              Enviar código
+            </Button>
+            <button
+              type="button"
+              onClick={() => setMode('password')}
+              className="w-full text-sm text-muted-foreground hover:underline"
+            >
+              Entrar com senha
+            </button>
+          </form>
+        ) : (
+          <>
             {BUYER_GOOGLE_LOGIN_ENABLED && (
               <>
                 <Button
@@ -143,14 +156,9 @@ export default function BuyerLoginPage() {
                   onClick={handleGoogleSignIn}
                   disabled={isGoogleLoading || isLoading}
                 >
-                  {isGoogleLoading ? (
-                    <Loader className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <GoogleIcon className="mr-2 h-4 w-4" />
-                  )}
+                  {isGoogleLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
                   Entrar com Google
                 </Button>
-
                 <div className="relative mb-4">
                   <div className="absolute inset-0 flex items-center">
                     <Separator />
@@ -182,7 +190,14 @@ export default function BuyerLoginPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Senha</FormLabel>
+                      <div className="flex items-center justify-between">
+                        <FormLabel>Senha</FormLabel>
+                        {BUYER_EMAIL_CODE_ENABLED && forgotLink && (
+                          <Link to={forgotLink} className="text-xs text-muted-foreground hover:underline">
+                            Esqueci minha senha
+                          </Link>
+                        )}
+                      </div>
                       <FormControl>
                         <PasswordInput placeholder="******" disabled={isLoading} {...field} />
                       </FormControl>
@@ -190,23 +205,48 @@ export default function BuyerLoginPage() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full" disabled={isLoading} style={buttonStyle}>
                   {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : null}
                   Entrar
                 </Button>
               </form>
             </Form>
-          </CardContent>
-          <CardFooter className="px-7 pb-7">
-            <div className="text-sm text-center text-muted-foreground w-full">
-              Não tem uma conta?{' '}
-              <Link to={registerLink} state={{ from: redirectTo }} className="text-primary hover:underline">
-                Criar conta
-              </Link>
-            </div>
-          </CardFooter>
-        </Card>
-      </motion.div>
-    </div>
+
+            {BUYER_EMAIL_CODE_ENABLED && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCodeEmail(form.getValues('email'));
+                  setLoginError(null);
+                  setMode('code-email');
+                }}
+                className="mt-4 w-full text-sm text-muted-foreground hover:underline"
+              >
+                Entrar sem senha, com código por e-mail
+              </button>
+            )}
+          </>
+        )}
+      </CardContent>
+      <CardFooter className="px-7 pb-7">
+        <div className="text-sm text-center text-muted-foreground w-full">
+          Não tem uma conta?{' '}
+          <Link to={registerLink} state={{ from: redirectTo }} className="text-primary hover:underline">
+            Criar conta
+          </Link>
+        </div>
+      </CardFooter>
+    </Card>
+  );
+}
+
+export default function BuyerLoginPage() {
+  const { storeSlug, redirectTo } = useBuyerAuthRouteContext((slug) =>
+    slug ? `/${slug}/conta/pedidos` : '/conta/pedidos'
+  );
+  return (
+    <BuyerAuthFrame storeSlug={storeSlug}>
+      <LoginCard storeSlug={storeSlug} redirectTo={redirectTo} />
+    </BuyerAuthFrame>
   );
 }

@@ -112,7 +112,7 @@ export function BuyerStoreProvider({ children }: { children: ReactNode }) {
       retry: () => setAttempt((n) => n + 1),
       customerSince,
       path: (sub = '') => `/${slug}/conta${sub}`,
-      loginPath: `/conta/entrar?loja=${slug}`,
+      loginPath: `/${slug}/conta/entrar`,
     }),
     [store, loading, notFound, loadFailed, customerSince, slug]
   );

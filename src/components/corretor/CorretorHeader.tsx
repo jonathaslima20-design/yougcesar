@@ -47,7 +47,7 @@ export default function CorretorHeader({
   // Ao contrário do checkout (que precisa devolver o comprador pra onde
   // estava pra concluir a compra), login pelo menu da vitrine leva direto
   // pro ambiente de comprador — não de volta pra loja.
-  const loginLink = `/conta/entrar?loja=${corretor.slug}&from=${encodeURIComponent(`/${corretor.slug}/conta`)}`;
+  const loginLink = `/${corretor.slug}/conta/entrar?from=${encodeURIComponent(`/${corretor.slug}/conta`)}`;
 
   const aspectRatio = useResponsiveAspectRatio({
     mobile: 960 / 860,

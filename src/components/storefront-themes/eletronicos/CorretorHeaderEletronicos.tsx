@@ -183,7 +183,7 @@ export default function CorretorHeaderEletronicos(props: StorefrontPageBodyProps
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [searchValue, setSearchValue] = useState(filters?.query || '');
 
-  const loginLink = `/conta/entrar?loja=${corretor.slug}&from=${encodeURIComponent(`/${corretor.slug}/conta`)}`;
+  const loginLink = `/${corretor.slug}/conta/entrar?from=${encodeURIComponent(`/${corretor.slug}/conta`)}`;
 
   const affiliateWhatsAppOverride = useAffiliateWhatsAppOverride(corretor.id);
   const effectiveWhatsAppContact = affiliateWhatsAppOverride || corretor;

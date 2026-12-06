@@ -8,6 +8,10 @@ import {
   signInWithGoogleBuyer,
   updateBuyerProfile,
   updateBuyerCpf,
+  quickRegisterBuyer,
+  sendBuyerEmailCode,
+  verifyBuyerEmailCode,
+  setBuyerPassword,
   type Customer,
 } from '@/lib/auth/buyerAuth';
 
@@ -29,6 +33,16 @@ interface BuyerAuthContextType {
     country_code?: string;
   }) => Promise<{ error: string | null }>;
   saveCpf: (cpf: string) => Promise<void>;
+  // Compra sem senha / acesso por código (ver buyerEmailCodeFlag.ts).
+  quickSignUp: (data: {
+    email: string;
+    full_name: string;
+    whatsapp?: string;
+    country_code?: string;
+  }) => Promise<{ error: string | null; alreadyExists?: boolean }>;
+  sendEmailCode: (email: string) => Promise<{ error: string | null }>;
+  verifyEmailCode: (email: string, token: string) => Promise<{ error: string | null }>;
+  setPassword: (password: string) => Promise<{ error: string | null }>;
 }
 
 const BuyerAuthContext = createContext<BuyerAuthContextType | undefined>(undefined);
@@ -108,6 +122,24 @@ export function BuyerAuthProvider({ children }: { children: ReactNode }) {
     if (updated) setCustomer(updated);
   };
 
+  const quickSignUp = async (data: { email: string; full_name: string; whatsapp?: string; country_code?: string }) => {
+    const { customer: registered, error, alreadyExists } = await quickRegisterBuyer(data);
+    if (error) return { error, alreadyExists };
+    setCustomer(registered);
+    return { error: null };
+  };
+
+  const sendEmailCode = (email: string) => sendBuyerEmailCode(email);
+
+  const verifyEmailCode = async (email: string, token: string) => {
+    const { customer: verified, error } = await verifyBuyerEmailCode(email, token);
+    if (error) return { error };
+    setCustomer(verified);
+    return { error: null };
+  };
+
+  const setPassword = (password: string) => setBuyerPassword(password);
+
   const value = {
     customer,
     loading,
@@ -118,6 +150,10 @@ export function BuyerAuthProvider({ children }: { children: ReactNode }) {
     refreshCustomer,
     updateProfile,
     saveCpf,
+    quickSignUp,
+    sendEmailCode,
+    verifyEmailCode,
+    setPassword,
   };
 
   return <BuyerAuthContext.Provider value={value}>{children}</BuyerAuthContext.Provider>;

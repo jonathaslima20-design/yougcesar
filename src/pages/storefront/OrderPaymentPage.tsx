@@ -181,7 +181,40 @@ function buildPayerDefaults(customer: Customer | null, order: OrderInfo): PayerD
   };
 }
 
+// Os dados do pagador já vieram da conta e do checkout: não pedimos de novo,
+// só mostramos com a opção de alterar.
+function hasCompletePayer(defaults: PayerDefaults): boolean {
+  const digits = defaults.doc.replace(/\D/g, '');
+  return !!defaults.firstName.trim() && !!defaults.email.trim() && (digits.length === 11 || digits.length === 14);
+}
+
+function maskDoc(doc: string): string {
+  const digits = doc.replace(/\D/g, '');
+  if (digits.length === 11) return `•••.${digits.slice(3, 6)}.${digits.slice(6, 9)}-••`;
+  return doc;
+}
+
+function PayerSummary({ lines, onEdit }: { lines: string[]; onEdit: () => void }) {
+  return (
+    <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3">
+      <UserRound className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+      <div className="flex-1 min-w-0 text-sm">
+        <p className="text-xs text-muted-foreground">Pagando como</p>
+        {lines.map((line) => (
+          <p key={line} className="truncate">
+            {line}
+          </p>
+        ))}
+      </div>
+      <button type="button" onClick={onEdit} className="text-xs text-primary hover:underline shrink-0">
+        Alterar
+      </button>
+    </div>
+  );
+}
+
 function PixSection({ defaults, order, onSuccess }: { defaults: PayerDefaults; order: OrderInfo; onSuccess: () => void }) {
+  const [editingPayer, setEditingPayer] = useState(() => !hasCompletePayer(defaults));
   const [firstName, setFirstName] = useState(defaults.firstName);
   const [lastName, setLastName] = useState(defaults.lastName);
   const [email, setEmail] = useState(defaults.email);
@@ -367,24 +400,33 @@ function PixSection({ defaults, order, onSuccess }: { defaults: PayerDefaults; o
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="firstName">Nome *</Label>
-          <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Nome" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="lastName">Sobrenome</Label>
-          <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Sobrenome" />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="email">E-mail *</Label>
-        <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="doc">CPF/CNPJ *</Label>
-        <Input id="doc" value={doc} onChange={(e) => setDoc(formatCpfCnpj(e.target.value))} placeholder="000.000.000-00" maxLength={18} />
-      </div>
+      {!editingPayer ? (
+        <PayerSummary
+          lines={[`${firstName} ${lastName}`.trim(), email, `CPF/CNPJ ${maskDoc(doc)}`]}
+          onEdit={() => setEditingPayer(true)}
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="firstName">Nome *</Label>
+              <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Nome" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lastName">Sobrenome</Label>
+              <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Sobrenome" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="email">E-mail *</Label>
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="doc">CPF/CNPJ *</Label>
+            <Input id="doc" value={doc} onChange={(e) => setDoc(formatCpfCnpj(e.target.value))} placeholder="000.000.000-00" maxLength={18} />
+          </div>
+        </>
+      )}
       <Button onClick={handleSubmit} disabled={loading} className="w-full" size="lg">
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <QrCode className="h-4 w-4 mr-2" />}
         Gerar QR Code Pix
@@ -400,6 +442,7 @@ function CardSection({ defaults, order, onSuccess }: { defaults: PayerDefaults; 
   // é enviado na cobrança continua sendo o que está visível nos campos.
   const [firstName, setFirstName] = useState(defaults.firstName);
   const [lastName, setLastName] = useState(defaults.lastName);
+  const [editingName, setEditingName] = useState(() => !defaults.firstName.trim());
   const [result, setResult] = useState<OrderCardPaymentResult | null>(null);
   const [brickReady, setBrickReady] = useState(false);
   const orderIdRef = useRef(order.id);
@@ -511,16 +554,20 @@ function CardSection({ defaults, order, onSuccess }: { defaults: PayerDefaults; 
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="cardFirstName">Nome *</Label>
-          <Input id="cardFirstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Nome" />
+      {!editingName ? (
+        <PayerSummary lines={[`${firstName} ${lastName}`.trim()]} onEdit={() => setEditingName(true)} />
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="cardFirstName">Nome *</Label>
+            <Input id="cardFirstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Nome" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cardLastName">Sobrenome</Label>
+            <Input id="cardLastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Sobrenome" />
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="cardLastName">Sobrenome</Label>
-          <Input id="cardLastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Sobrenome" />
-        </div>
-      </div>
+      )}
       {!brickReady && (
         <div className="flex flex-col items-center justify-center gap-3 py-8">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -554,7 +601,7 @@ export default function OrderPaymentPage() {
   const { clearCart } = useCart();
   const accountLink = customer
     ? `/${slug}/conta`
-    : `/conta/entrar?loja=${slug}&from=${encodeURIComponent(location.pathname)}`;
+    : `/${slug}/conta/entrar?from=${encodeURIComponent(location.pathname)}`;
   const [order, setOrder] = useState<OrderInfo | null>(null);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [store, setStore] = useState<StoreInfo | null>(null);
@@ -568,7 +615,7 @@ export default function OrderPaymentPage() {
     if (authLoading) return;
     if (!customer) {
       // replace: Back from the login screen returns to the store, not into this payment page.
-      navigate(`/conta/entrar?loja=${slug}`, { replace: true, state: { from: `/${slug}/pedido/${orderId}/pagamento` } });
+      navigate(`/${slug}/conta/entrar`, { replace: true, state: { from: `/${slug}/pedido/${orderId}/pagamento` } });
       return;
     }
     if (!orderId) return;
