@@ -96,23 +96,75 @@ function introFor(action: string): string {
   }
 }
 
-function renderEmail(brand: StoreBrand, action: string, code: string): { html: string; text: string } {
+// Link de confirmação do próprio Supabase (/auth/v1/verify). Só vai nos
+// e-mails da plataforma (lojista): o painel do lojista espera clicar num link,
+// por exemplo ao trocar o e-mail no Perfil. E-mails de loja (comprador) levam
+// só o código, para não devolver ?code= na URL da loja.
+function verifyLink(tokenHash: string, action: string, redirectTo: string): string | null {
+  if (!tokenHash) return null;
+  const base = Deno.env.get("SUPABASE_URL");
+  if (!base) return null;
+  const params = new URLSearchParams({ token: tokenHash, type: action });
+  if (redirectTo) params.set("redirect_to", redirectTo);
+  return `${base}/auth/v1/verify?${params.toString()}`;
+}
+
+function introLinkFor(action: string): string {
+  switch (action) {
+    case "recovery":
+      return "Clique no botão abaixo para criar uma nova senha.";
+    case "email_change":
+      return "Clique no botão abaixo para confirmar a troca de e-mail.";
+    case "signup":
+      return "Clique no botão abaixo para confirmar seu e-mail.";
+    case "invite":
+      return "Você foi convidado. Clique no botão abaixo para aceitar.";
+    default:
+      return "Clique no botão abaixo para entrar.";
+  }
+}
+
+function buttonLabelFor(action: string): string {
+  switch (action) {
+    case "recovery":
+      return "Criar nova senha";
+    case "email_change":
+      return "Confirmar novo e-mail";
+    case "signup":
+      return "Confirmar e-mail";
+    case "invite":
+      return "Aceitar convite";
+    default:
+      return "Entrar";
+  }
+}
+
+function renderEmail(
+  brand: StoreBrand,
+  action: string,
+  code: string,
+  link: string | null,
+): { html: string; text: string } {
   const name = escapeHtml(brand.name);
   const logo = brand.logoUrl
     ? `<img src="${escapeHtml(brand.logoUrl)}" alt="${name}" width="48" height="48" style="border-radius:12px;display:block;margin:0 auto 12px;object-fit:cover" />`
     : "";
-  const intro = introFor(action);
+  const intro = link ? introLinkFor(action) : introFor(action);
+  const button = link
+    ? `<p style="margin:0 0 20px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 24px;border-radius:10px">${escapeHtml(buttonLabelFor(action))}</a></p><p style="margin:0 0 8px;font-size:13px;color:#78716c">Ou use o código:</p>`
+    : "";
   const html = `<!doctype html><html><body style="margin:0;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1c1917">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#ffffff;border-radius:16px;padding:32px 28px;text-align:center">
 <tr><td>${logo}<p style="margin:0 0 20px;font-size:16px;font-weight:600">${name}</p>
 <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#44403c">${escapeHtml(intro)}</p>
-<p style="margin:0 0 20px;font-size:34px;letter-spacing:8px;font-weight:700;font-family:'SFMono-Regular',Menlo,Consolas,monospace">${escapeHtml(code)}</p>
+${button}<p style="margin:0 0 20px;font-size:34px;letter-spacing:8px;font-weight:700;font-family:'SFMono-Regular',Menlo,Consolas,monospace">${escapeHtml(code)}</p>
 <p style="margin:0;font-size:13px;line-height:1.5;color:#78716c">O código vale por alguns minutos. Se não foi você que pediu, pode ignorar este e-mail.</p>
 </td></tr></table>
 <p style="margin:16px 0 0;font-size:11px;color:#a8a29e">Enviado por VitrineTurbo</p>
 </td></tr></table></body></html>`;
-  const text = `${brand.name}\n\n${intro}\n\nCódigo: ${code}\n\nO código vale por alguns minutos. Se não foi você que pediu, ignore este e-mail.`;
+  const linkLine = link ? `${buttonLabelFor(action)}: ${link}\n\n` : "";
+  const text = `${brand.name}\n\n${intro}\n\n${linkLine}Código: ${code}\n\nO código vale por alguns minutos. Se não foi você que pediu, ignore este e-mail.`;
   return { html, text };
 }
 
@@ -192,13 +244,18 @@ Deno.serve(async (req: Request) => {
 
   // Troca de e-mail segura manda um código para cada endereço; nos demais
   // casos é um código só, para o e-mail da conta.
-  const messages: { to: string; code: string }[] = [];
+  // (Nomes invertidos de propósito pelo Supabase: token/token_hash vão para o
+  // e-mail novo e token_new/token_hash_new para o atual.)
+  const messages: { to: string; code: string; hash: string }[] = [];
   if (action === "email_change" && user.new_email) {
-    if (emailData.token) messages.push({ to: user.new_email, code: emailData.token });
-    if (emailData.token_new) messages.push({ to: user.email, code: emailData.token_new });
+    if (emailData.token) messages.push({ to: user.new_email, code: emailData.token, hash: emailData.token_hash });
+    if (emailData.token_new) {
+      messages.push({ to: user.email, code: emailData.token_new, hash: emailData.token_hash_new || "" });
+    }
   } else if (emailData.token) {
-    messages.push({ to: user.email, code: emailData.token });
+    messages.push({ to: user.email, code: emailData.token, hash: emailData.token_hash });
   }
+  const redirectTo = emailData.redirect_to || emailData.site_url || "";
 
   if (messages.length === 0) return hookError(500, `Sem código para o tipo de e-mail "${action}"`);
 
@@ -208,7 +265,7 @@ Deno.serve(async (req: Request) => {
       fromName,
       message.to,
       subjectFor(action, brand.name),
-      renderEmail(brand, action, message.code),
+      renderEmail(brand, action, message.code, storeBrand ? null : verifyLink(message.hash, action, redirectTo)),
     );
     if (error) {
       console.error("send-auth-email:", error);
