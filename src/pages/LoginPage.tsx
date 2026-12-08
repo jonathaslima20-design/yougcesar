@@ -35,6 +35,8 @@ import { getErrorMessage, errorMessages } from '@/lib/errorMessages';
 import { generateWhatsAppUrl } from '@/lib/utils';
 import { supabase } from '@/lib/supabase';
 import { injectMetaPixel } from '@/lib/tracking';
+import { setGoogleIntent } from '@/lib/googleSignupIntent';
+import { isInAppBrowser } from '@/lib/inAppBrowser';
 
 const formSchema = z.object({
   email: z.string().email('Email inválido'),
@@ -43,7 +45,10 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-const GOOGLE_AUTH_ENABLED = true;
+// Hidden inside WhatsApp/Instagram/etc's embedded browser, where Google's
+// OAuth breaks ("invalid flow state" / disallowed_useragent). Best-effort UA
+// detection (see inAppBrowser.ts): misses still fall back via /auth/callback.
+const GOOGLE_AUTH_ENABLED = typeof window !== 'undefined' && !isInAppBrowser();
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -113,6 +118,7 @@ export default function LoginPage() {
 
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
+    setGoogleIntent('login');
     const { error } = await signInWithGoogle();
     if (error) {
       toast.error(error);

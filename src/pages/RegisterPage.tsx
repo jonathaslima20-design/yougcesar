@@ -42,6 +42,10 @@ import { PARTNER_COUPON_KEY } from '@/lib/partners/partnerAttribution';
 import GoogleIcon from '@/components/icons/GoogleIcon';
 import { supabase } from '@/lib/supabase';
 import { injectMetaPixel } from '@/lib/tracking';
+import { setGoogleIntent } from '@/lib/googleSignupIntent';
+import { isInAppBrowser } from '@/lib/inAppBrowser';
+import { MERCHANT_EMAIL_CODE_ENABLED } from '@/lib/merchantEmailCodeFlag';
+import { sendPendingSignupCode, finishPendingSignup } from '@/lib/auth/simpleAuth';
 
 const formSchema = z.object({
   owner_name: z.string().min(2, 'O nome deve ter pelo menos 2 caracteres'),
@@ -61,18 +65,26 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-// Disabled: Google sign-up through WhatsApp/Instagram's embedded browser
-// breaks with "invalid flow state" (see buyerGoogleAuthFlag.ts for the same
-// issue on the buyer side) and was creating auth.users rows for merchants who
-// never got past that screen. Flip back once in-app-browser detection is solved.
-const GOOGLE_AUTH_ENABLED = false;
+// Google sign-up breaks inside WhatsApp/Instagram's embedded browser ("invalid
+// flow state" / Google's disallowed_useragent). So: hidden there (best-effort
+// UA detection, see inAppBrowser.ts), and any failure that still slips through
+// comes back from /auth/callback to this page with ?metodo=email&erro=google,
+// which opens the email form with a notice.
+const GOOGLE_AUTH_ENABLED = typeof window !== 'undefined' && !isInAppBrowser();
 
 export default function RegisterPage() {
+  const [searchParams] = useSearchParams();
+  const googleFailed = searchParams.get('erro') === 'google';
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
-  const [showEmailForm, setShowEmailForm] = useState(false);
-  const [searchParams] = useSearchParams();
+  const [showEmailForm, setShowEmailForm] = useState(
+    !GOOGLE_AUTH_ENABLED || searchParams.get('metodo') === 'email'
+  );
+  // Pending signup (EMAIL_PENDING_SIGNUP): login exists without a store account.
+  const [pendingData, setPendingData] = useState<FormValues | null>(null);
+  const [pendingCode, setPendingCode] = useState('');
+  const [isPendingBusy, setIsPendingBusy] = useState(false);
   const [googleAdsConfig, setGoogleAdsConfig] = useState<{ tagId: string; cadastroId: string } | null>(null);
 
   useEffect(() => {
@@ -97,7 +109,7 @@ export default function RegisterPage() {
         }
       });
   }, []);
-  const { signUp, signInWithGoogle } = useAuth();
+  const { signUp, signInWithGoogle, refreshUser } = useAuth();
   const navigate = useNavigate();
   // Capturar código de indicação da URL ou localStorage
   const referralCode = searchParams.get('ref') || localStorage.getItem('vitrineturbo_ref_code');
@@ -158,21 +170,26 @@ export default function RegisterPage() {
           return;
         }
 
+        if (error === 'EMAIL_PENDING_SIGNUP') {
+          setRegisterError(error);
+          if (MERCHANT_EMAIL_CODE_ENABLED) {
+            const { error: sendError } = await sendPendingSignupCode(data.email);
+            if (sendError) {
+              toast.error(sendError);
+              return;
+            }
+            setPendingData(data);
+            setPendingCode('');
+            toast.success('Enviamos um código para o seu e-mail');
+          }
+          return;
+        }
+
         toast.error(error);
         return;
       }
 
-      // Clear referral code and attribution data from localStorage after successful registration
-      localStorage.removeItem('vitrineturbo_ref_code');
-      localStorage.removeItem('vitrineturbo_ref_trial');
-      clearStoredAttribution();
-      trackLead(data.email);
-      if (googleAdsConfig) {
-        trackGoogleAdsCadastro(googleAdsConfig.tagId, googleAdsConfig.cadastroId);
-      }
-      toast.success('Cadastro realizado com sucesso!');
-      // Straight into the store setup wizard: build the vitrine first, choose a plan after.
-      navigate('/dashboard/criar-vitrine');
+      onSignupSuccess(data.email);
     } catch (error: any) {
       console.error('Register error:', error);
       const errorMsg = error.message || 'Erro ao realizar cadastro';
@@ -183,12 +200,63 @@ export default function RegisterPage() {
     }
   };
 
+  const onSignupSuccess = (email: string) => {
+    // Clear referral code and attribution data from localStorage after successful registration
+    localStorage.removeItem('vitrineturbo_ref_code');
+    localStorage.removeItem('vitrineturbo_ref_trial');
+    clearStoredAttribution();
+    trackLead(email);
+    if (googleAdsConfig) {
+      trackGoogleAdsCadastro(googleAdsConfig.tagId, googleAdsConfig.cadastroId);
+    }
+    toast.success('Cadastro realizado com sucesso!');
+    // Straight into the store setup wizard: build the vitrine first, choose a plan after.
+    navigate('/dashboard/criar-vitrine');
+  };
+
+  const handleConfirmPendingCode = async () => {
+    if (!pendingData || pendingCode.trim().length < 6) return;
+    setIsPendingBusy(true);
+    try {
+      const { user, error } = await finishPendingSignup(pendingData.email, pendingCode, pendingData.password, {
+        name: pendingData.name,
+        owner_name: pendingData.owner_name,
+        country_code: pendingData.country_code,
+        whatsapp: cleanWhatsAppNumber(pendingData.whatsapp, pendingData.country_code),
+        accepted_terms: pendingData.accepted_terms,
+        referral_code: referralCode || undefined,
+        trial_signup: isTrialSignup,
+        attribution: getStoredAttribution(),
+      });
+      if (error || !user) {
+        toast.error(error || 'Erro ao criar conta');
+        return;
+      }
+      await refreshUser();
+      onSignupSuccess(pendingData.email);
+    } finally {
+      setIsPendingBusy(false);
+    }
+  };
+
+  const handleResendPendingCode = async () => {
+    if (!pendingData) return;
+    setIsPendingBusy(true);
+    const { error } = await sendPendingSignupCode(pendingData.email);
+    setIsPendingBusy(false);
+    if (error) toast.error(error);
+    else toast.success('Código reenviado');
+  };
+
   const handleGoogleSignUp = async () => {
     setIsGoogleLoading(true);
+    setGoogleIntent('signup');
     const { error } = await signInWithGoogle();
     if (error) {
-      toast.error(error);
+      // Couldn't even start the Google redirect: go straight to the email form.
+      toast.error('Não foi possível abrir o Google. Crie sua conta com e-mail e senha.');
       setIsGoogleLoading(false);
+      setShowEmailForm(true);
     }
   };
 
@@ -271,7 +339,45 @@ export default function RegisterPage() {
                   </Button>
                 )}
 
-                {registerError && (
+                {googleFailed && !registerError && (
+                  <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                      O cadastro com Google não funcionou neste navegador. Crie sua conta com e-mail e senha abaixo, leva menos de 1 minuto.
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {registerError === 'EMAIL_PENDING_SIGNUP' && !MERCHANT_EMAIL_CODE_ENABLED && (
+                  <Alert className="mb-4 border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                      <div>Este e-mail começou um cadastro pelo Google que não foi concluído.</div>
+                      <div className="text-sm mt-1">
+                        Para terminar, abra este site no Safari ou no Chrome (fora do WhatsApp ou Instagram) e toque em "Cadastrar com Google", ou use outro e-mail. Se preferir, fale com o suporte.
+                      </div>
+                      <div className="mt-3">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full bg-green-50 hover:bg-green-100 border-green-200 text-green-800"
+                          asChild
+                        >
+                          <a
+                            href={generateWhatsAppUrl('5591982465495')}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <MessageCircle className="h-4 w-4 mr-2" />
+                            Falar com Suporte via WhatsApp
+                          </a>
+                        </Button>
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {registerError && registerError !== 'EMAIL_PENDING_SIGNUP' && (
                   <Alert variant="destructive" className="mb-4">
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>
@@ -304,6 +410,51 @@ export default function RegisterPage() {
                   </Alert>
                 )}
 
+            {pendingData ? (
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Este e-mail começou um cadastro pelo Google que não foi concluído. Para confirmar que ele é seu,
+                  enviamos um código de 6 dígitos para <span className="font-medium text-foreground">{pendingData.email}</span>.
+                </p>
+                <Input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  className="text-center text-lg tracking-[0.5em]"
+                  value={pendingCode}
+                  onChange={(e) => setPendingCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  disabled={isPendingBusy}
+                />
+                <Button
+                  type="button"
+                  className="w-full"
+                  onClick={handleConfirmPendingCode}
+                  disabled={isPendingBusy || pendingCode.length < 6}
+                >
+                  {isPendingBusy ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  Confirmar e criar conta
+                </Button>
+                <div className="flex justify-between text-sm">
+                  <button
+                    type="button"
+                    className="text-muted-foreground hover:underline"
+                    onClick={() => { setPendingData(null); setRegisterError(null); }}
+                    disabled={isPendingBusy}
+                  >
+                    Usar outro e-mail
+                  </button>
+                  <button
+                    type="button"
+                    className="text-primary hover:underline"
+                    onClick={handleResendPendingCode}
+                    disabled={isPendingBusy}
+                  >
+                    Reenviar código
+                  </button>
+                </div>
+              </div>
+            ) : (
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
@@ -491,6 +642,7 @@ export default function RegisterPage() {
                 </Button>
               </form>
             </Form>
+            )}
               </>
             )}
           </CardContent>

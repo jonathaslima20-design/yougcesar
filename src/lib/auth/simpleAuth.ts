@@ -476,7 +476,10 @@ export async function registerUser(
       if (authError.message.includes('already registered') ||
           authError.message.includes('already in use') ||
           authError.message.includes('Email already exists')) {
-        return { user: null, error: 'EMAIL_ALREADY_EXISTS' };
+        // The users-table check above found no profile, so this login exists
+        // without a store account: typically a Google signup that broke on the
+        // way back. Distinct code so the register page can offer a way out.
+        return { user: null, error: 'EMAIL_PENDING_SIGNUP' };
       }
       return { user: null, error: authError.message || 'Erro ao criar conta' };
     }
@@ -703,7 +706,9 @@ export async function completeGoogleProfile(
     /** Came through a referrer's 15-day trial link (?ref=CODE&teste=15), not the direct one. */
     trial_signup?: boolean;
     attribution?: AttributionData;
-  }
+  },
+  /** How the login was made: shown in the account's activity log. */
+  source: 'google' | 'email_code' = 'google'
 ): Promise<{ user: StoredUser | null; error: string | null }> {
   try {
     const normalizedEmail = email.trim().toLowerCase();
@@ -811,7 +816,9 @@ export async function completeGoogleProfile(
       .insert({
         user_id: userProfile.id,
         action: 'auth.register',
-        description: 'Criou conta no sistema via Google',
+        description: source === 'google'
+          ? 'Criou conta no sistema via Google'
+          : 'Criou conta no sistema via e-mail (após falha no Google)',
         user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
       })
       .then(({ error }) => {
@@ -829,6 +836,51 @@ export async function completeGoogleProfile(
     console.error('❌ Google registration error:', error);
     return { user: null, error: error.message || 'Erro inesperado no cadastro' };
   }
+}
+
+// ── Pending signup (login exists, store profile doesn't) ──────────────────────
+// Unblocks an email whose Google signup broke on the way back: the person
+// proves they own the address with a 6-digit code, then the password they typed
+// is set on that existing login and the profile is created. Only reachable with
+// MERCHANT_EMAIL_CODE_ENABLED (needs the project's own SMTP to deliver codes).
+
+export async function sendPendingSignupCode(email: string): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.signInWithOtp({
+    email: email.trim().toLowerCase(),
+    options: { shouldCreateUser: false },
+  });
+  if (error) {
+    console.error('📝 Pending signup code send error:', error);
+    return { error: 'Não foi possível enviar o código agora. Tente novamente em alguns minutos.' };
+  }
+  return { error: null };
+}
+
+export async function finishPendingSignup(
+  email: string,
+  code: string,
+  password: string,
+  userData: Parameters<typeof completeGoogleProfile>[2]
+): Promise<{ user: StoredUser | null; error: string | null }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const { data, error: verifyError } = await supabase.auth.verifyOtp({
+    email: normalizedEmail,
+    token: code.trim(),
+    type: 'email',
+  });
+  if (verifyError || !data.user) {
+    return { user: null, error: 'Código inválido ou expirado.' };
+  }
+
+  const { error: passwordError } = await supabase.auth.updateUser({ password });
+  if (passwordError) {
+    console.error('📝 Pending signup password error:', passwordError);
+    return { user: null, error: 'Não foi possível salvar a senha. Tente novamente.' };
+  }
+
+  const result = await completeGoogleProfile(data.user.id, normalizedEmail, userData, 'email_code');
+  if (result.user) storeCredentials(normalizedEmail, password);
+  return result;
 }
 
 const LAST_LOGIN_DEBOUNCE_MS = 60 * 60 * 1000; // 1 hour
