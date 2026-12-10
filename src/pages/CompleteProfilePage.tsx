@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { Loader } from 'lucide-react';
 import { trackLead } from '@/lib/metaEvents';
+import { trackGoogleAdsSignup } from '@/lib/googleAdsEvents';
 import { getStoredAttribution, clearStoredAttribution } from '@/lib/attribution';
 
 import { Button } from '@/components/ui/button';
@@ -102,6 +103,7 @@ export default function CompleteProfilePage() {
       localStorage.removeItem('vitrineturbo_ref_trial');
       clearStoredAttribution();
       trackLead(pendingAuth.email);
+      trackGoogleAdsSignup(pendingAuth.email);
       await refreshUser();
       toast.success('Cadastro concluído com sucesso!');
       navigate('/dashboard/criar-vitrine');

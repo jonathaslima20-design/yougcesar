@@ -19,6 +19,7 @@ interface TrackingConfig {
   google_ads_cadastro_id: string;
   google_ads_checkout_id: string;
   google_ads_purchase_id: string;
+  google_ads_storefront_id: string;
 }
 
 export default function AdminTrackingPage() {
@@ -28,6 +29,7 @@ export default function AdminTrackingPage() {
   const [googleAdsCadastroId, setGoogleAdsCadastroId] = useState('');
   const [googleAdsCheckoutId, setGoogleAdsCheckoutId] = useState('');
   const [googleAdsPurchaseId, setGoogleAdsPurchaseId] = useState('');
+  const [googleAdsStorefrontId, setGoogleAdsStorefrontId] = useState('');
 
   const [gtmSaveState, setGtmSaveState] = useState<SaveState>('idle');
   const [googleAdsSaveState, setGoogleAdsSaveState] = useState<SaveState>('idle');
@@ -39,7 +41,7 @@ export default function AdminTrackingPage() {
     (async () => {
       const { data } = await supabase
         .from('landing_tracking_config')
-        .select('gtm_container_id, google_ads_tag_id, google_ads_enabled, google_ads_cadastro_id, google_ads_checkout_id, google_ads_purchase_id')
+        .select('gtm_container_id, google_ads_tag_id, google_ads_enabled, google_ads_cadastro_id, google_ads_checkout_id, google_ads_purchase_id, google_ads_storefront_id')
         .maybeSingle();
 
       if (data) {
@@ -49,6 +51,7 @@ export default function AdminTrackingPage() {
         if (data.google_ads_cadastro_id) setGoogleAdsCadastroId(data.google_ads_cadastro_id);
         if (data.google_ads_checkout_id) setGoogleAdsCheckoutId(data.google_ads_checkout_id);
         if (data.google_ads_purchase_id) setGoogleAdsPurchaseId(data.google_ads_purchase_id);
+        if (data.google_ads_storefront_id) setGoogleAdsStorefrontId(data.google_ads_storefront_id);
       }
       setLoading(false);
     })();
@@ -92,6 +95,7 @@ export default function AdminTrackingPage() {
           google_ads_cadastro_id: googleAdsCadastroId.trim() || '',
           google_ads_checkout_id: googleAdsCheckoutId.trim() || '',
           google_ads_purchase_id: googleAdsPurchaseId.trim() || '',
+          google_ads_storefront_id: googleAdsStorefrontId.trim() || '',
         },
         { onConflict: 'id' }
       );
@@ -279,6 +283,19 @@ export default function AdminTrackingPage() {
                   />
                   <p className="text-muted-foreground text-xs">
                     Disparado quando um usuário conclui o cadastro gratuito.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="gads-storefront-id">Vitrine Pronta</Label>
+                  <Input
+                    id="gads-storefront-id"
+                    placeholder="AbCdEfGhIjKlMnOp"
+                    value={googleAdsStorefrontId}
+                    onChange={(e) => { setGoogleAdsStorefrontId(e.target.value); setGoogleAdsSaveState('idle'); }}
+                  />
+                  <p className="text-muted-foreground text-xs">
+                    Disparado quando o lojista conclui o assistente de criação da vitrine.
                   </p>
                 </div>
 

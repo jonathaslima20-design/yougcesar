@@ -67,7 +67,7 @@ function formatCpf(value: string): string {
     .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
 }
 
-function PixSection({ plan, onSuccess, earlyRenewal, offerContext, referralCode }: { plan: PlanInfo; onSuccess: () => void; earlyRenewal?: boolean; offerContext?: OfferContext | null; referralCode?: string }) {
+function PixSection({ plan, onSuccess, earlyRenewal, offerContext, referralCode }: { plan: PlanInfo; onSuccess: (paymentId?: string) => void; earlyRenewal?: boolean; offerContext?: OfferContext | null; referralCode?: string }) {
   const { user } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -104,7 +104,7 @@ function PixSection({ plan, onSuccess, earlyRenewal, offerContext, referralCode 
         if (status.status === 'approved') {
           if (pollingRef.current) clearInterval(pollingRef.current);
           setPaymentApproved(true);
-          onSuccess();
+          onSuccess(paymentId);
         }
       } catch (e) {
         // ignore polling errors
@@ -125,7 +125,7 @@ function PixSection({ plan, onSuccess, earlyRenewal, offerContext, referralCode 
           if (payload.new?.status === 'approved') {
             if (pollingRef.current) clearInterval(pollingRef.current);
             setPaymentApproved(true);
-            onSuccess();
+            onSuccess(paymentId);
           }
         }
       )
@@ -318,7 +318,7 @@ function PixSection({ plan, onSuccess, earlyRenewal, offerContext, referralCode 
 
 interface CardSectionProps {
   plan: PlanInfo;
-  onSuccess: () => void;
+  onSuccess: (paymentId?: string) => void;
   earlyRenewal?: boolean;
   offerContext?: OfferContext | null;
   referralCode?: string;
@@ -364,7 +364,7 @@ function CardSection({ plan, onSuccess, earlyRenewal, offerContext, referralCode
         });
         setResult(cardResult);
         if (cardResult.status === 'approved') {
-          onSuccessRef.current();
+          onSuccessRef.current(cardResult.payment_id);
         }
         resolve();
       } catch (error) {
@@ -504,7 +504,6 @@ export default function CheckoutPage() {
   const [sdkError, setSdkError] = useState(false);
   const [offerContext, setOfferContext] = useState<OfferContext | null>(null);
   const [offerLoading, setOfferLoading] = useState(false);
-  const [googleAdsConfig, setGoogleAdsConfig] = useState<{ tagId: string; purchaseId: string } | null>(null);
 
   // Referral coupon state
   const [referralInput, setReferralInput] = useState('');
@@ -777,18 +776,6 @@ export default function CheckoutPage() {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    supabase
-      .from('landing_tracking_config')
-      .select('google_ads_tag_id, google_ads_enabled, google_ads_purchase_id')
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.google_ads_enabled && data?.google_ads_tag_id && data?.google_ads_purchase_id) {
-          setGoogleAdsConfig({ tagId: data.google_ads_tag_id, purchaseId: data.google_ads_purchase_id });
-        }
-      });
-  }, []);
-
   const handleRetrySDK = useCallback(async () => {
     setSdkError(false);
     setSdkReady(false);
@@ -805,13 +792,16 @@ export default function CheckoutPage() {
     }
   }, []);
 
-  const handleSuccess = useCallback(async () => {
+  const purchaseTrackedRef = useRef<string | null>(null);
+  const handleSuccess = useCallback(async (paymentId?: string) => {
     setPaymentComplete(true);
-    if (plan) {
-      trackPurchase(plan.name, plan.price, user?.email);
-      if (googleAdsConfig) {
-        trackGoogleAdsPurchase(googleAdsConfig.tagId, googleAdsConfig.purchaseId, plan.price, plan.id);
-      }
+    // Pix approval can arrive twice (polling + realtime): report each payment once.
+    if (plan && (!paymentId || purchaseTrackedRef.current !== paymentId)) {
+      purchaseTrackedRef.current = paymentId ?? null;
+      // What was actually charged: referral discount wins over an offer (see effectiveOfferContext).
+      const paidValue = referralDiscount?.finalPrice ?? offerContext?.final_price ?? plan.price;
+      trackPurchase(plan.name, paidValue, user?.email);
+      trackGoogleAdsPurchase(paidValue, paymentId || `${plan.id}_${Date.now()}`, user?.email);
     }
     // Save referred_by if coupon was used and user doesn't already have it
     if (validatedReferralCode && user?.id) {
@@ -837,7 +827,7 @@ export default function CheckoutPage() {
       }
     }
     await refreshUser();
-  }, [refreshUser, plan, user?.email, user?.id, validatedReferralCode, googleAdsConfig]);
+  }, [refreshUser, plan, user?.email, user?.id, validatedReferralCode, referralDiscount, offerContext]);
 
   if (planLoading || !plan) {
     return (

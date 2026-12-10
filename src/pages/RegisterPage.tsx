@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { Loader, CircleAlert as AlertCircle, MessageCircle, Mail, ArrowLeft } from 'lucide-react';
 import { trackLead } from '@/lib/metaEvents';
-import { trackGoogleAdsCadastro } from '@/lib/googleAdsEvents';
+import { trackGoogleAdsSignup } from '@/lib/googleAdsEvents';
 import { getStoredAttribution, clearStoredAttribution } from '@/lib/attribution';
 
 import { Button } from '@/components/ui/button';
@@ -85,7 +85,6 @@ export default function RegisterPage() {
   const [pendingData, setPendingData] = useState<FormValues | null>(null);
   const [pendingCode, setPendingCode] = useState('');
   const [isPendingBusy, setIsPendingBusy] = useState(false);
-  const [googleAdsConfig, setGoogleAdsConfig] = useState<{ tagId: string; cadastroId: string } | null>(null);
 
   useEffect(() => {
     supabase
@@ -96,16 +95,6 @@ export default function RegisterPage() {
       .then(({ data }) => {
         if (data?.setting_value) {
           injectMetaPixel(data.setting_value);
-        }
-      });
-
-    supabase
-      .from('landing_tracking_config')
-      .select('google_ads_tag_id, google_ads_enabled, google_ads_cadastro_id')
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.google_ads_enabled && data?.google_ads_tag_id && data?.google_ads_cadastro_id) {
-          setGoogleAdsConfig({ tagId: data.google_ads_tag_id, cadastroId: data.google_ads_cadastro_id });
         }
       });
   }, []);
@@ -206,9 +195,7 @@ export default function RegisterPage() {
     localStorage.removeItem('vitrineturbo_ref_trial');
     clearStoredAttribution();
     trackLead(email);
-    if (googleAdsConfig) {
-      trackGoogleAdsCadastro(googleAdsConfig.tagId, googleAdsConfig.cadastroId);
-    }
+    trackGoogleAdsSignup(email);
     toast.success('Cadastro realizado com sucesso!');
     // Straight into the store setup wizard: build the vitrine first, choose a plan after.
     navigate('/dashboard/criar-vitrine');

@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { trackViewPricing, trackInitiateCheckout } from '@/lib/metaEvents';
 import { logActivity } from '@/lib/activityLogger';
-import { trackGoogleAdsCheckout } from '@/lib/googleAdsEvents';
+import { trackGoogleAdsBeginCheckout } from '@/lib/googleAdsEvents';
 import {
   Dialog,
   DialogContent,
@@ -55,7 +55,6 @@ export default function SubscriptionModal({ open, onOpenChange, isForced = false
       : null;
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [loading, setLoading] = useState(true);
-  const [googleAdsConfig, setGoogleAdsConfig] = useState<{ tagId: string; checkoutId: string } | null>(null);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
 
@@ -67,15 +66,6 @@ export default function SubscriptionModal({ open, onOpenChange, isForced = false
     if (open) {
       fetchPlans();
       trackViewPricing();
-      supabase
-        .from('landing_tracking_config')
-        .select('google_ads_tag_id, google_ads_enabled, google_ads_checkout_id')
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data?.google_ads_enabled && data?.google_ads_tag_id && data?.google_ads_checkout_id) {
-            setGoogleAdsConfig({ tagId: data.google_ads_tag_id, checkoutId: data.google_ads_checkout_id });
-          }
-        });
     }
   }, [open]);
 
@@ -487,9 +477,7 @@ export default function SubscriptionModal({ open, onOpenChange, isForced = false
                         }`}
                         onClick={() => {
                           trackInitiateCheckout(plan.name, plan.price);
-                          if (googleAdsConfig) {
-                            trackGoogleAdsCheckout(googleAdsConfig.tagId, googleAdsConfig.checkoutId);
-                          }
+                          trackGoogleAdsBeginCheckout(plan.price);
                           logActivity(
                             'subscription.plan_selected',
                             hasOfferDiscount

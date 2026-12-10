@@ -315,7 +315,7 @@ function AppContent() {
       <MetaPixel isCustomDomain={isCustomDomain} />
       <GtmSnippet />
       {!isCustomDomain && <PartnerAttributionTracker />}
-      <GoogleAdsSnippet />
+      <GoogleAdsSnippet isCustomDomain={isCustomDomain} />
       <Routes>
         {/* Custom Domain Routes - when accessed via user's own domain */}
         {isCustomDomain && customDomainSlug && (

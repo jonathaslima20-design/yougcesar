@@ -9,6 +9,7 @@ export interface CookiePreferences {
 }
 
 const STORAGE_KEY = 'vitrineturbo_cookie_preferences';
+export const COOKIE_CONSENT_EVENT = 'vitrineturbo:cookie-consent';
 
 export function getCookiePreferences(): CookiePreferences | null {
   try {
@@ -29,6 +30,8 @@ export function saveCookiePreferences(prefs: Omit<CookiePreferences, 'necessary'
     savedAt: new Date().toISOString(),
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  // Lets tags already on the page (Google Ads consent mode) react to the new choice.
+  window.dispatchEvent(new Event(COOKIE_CONSENT_EVENT));
 }
 
 export function acceptAll(): void {

@@ -1,4 +1,5 @@
 import { trackStorefrontReady } from '@/lib/metaEvents';
+import { trackGoogleAdsStorefrontReady } from '@/lib/googleAdsEvents';
 import { logActivity } from '@/lib/activityLogger';
 
 /**
@@ -8,5 +9,6 @@ import { logActivity } from '@/lib/activityLogger';
  */
 export function trackSetupWizardCompleted(email?: string) {
   trackStorefrontReady(email);
+  trackGoogleAdsStorefrontReady(email);
   logActivity('setup.wizard_completed', 'Concluiu o assistente de criação da vitrine', 'onboarding');
 }
