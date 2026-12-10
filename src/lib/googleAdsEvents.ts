@@ -117,8 +117,8 @@ async function fireConversion(
 
     window.gtag('event', 'conversion', {
       send_to: `${config.tagId}/${label}`,
-      value: params.value ?? 0,
-      currency: 'BRL',
+      // No value → Google Ads applies the action's default value (set in the panel).
+      ...(params.value !== undefined ? { value: params.value, currency: 'BRL' } : {}),
       ...(params.transactionId ? { transaction_id: params.transactionId } : {}),
     });
   } catch (e) {
