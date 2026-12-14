@@ -209,7 +209,7 @@ function LandingPreview({ campaign }: { campaign: LandingCampaign }) {
                   <span className="rounded-full bg-ink-900 text-white px-5 py-2 text-[13px]">Criar Minha Loja</span>
                 </div>
                 <div className="px-10 py-10 font-display font-semibold text-[48px] tracking-[-0.03em] text-ink-900">
-                  Sua loja online, pronta em minutos.
+                  Seu catálogo digital, pronto em minutos.
                 </div>
               </div>
             </ScaledPreview>
