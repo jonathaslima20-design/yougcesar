@@ -232,8 +232,33 @@ function Header({ refCode, campaign, onCampaignEnd }: { refCode: string | null; 
   );
 }
 
+// Visitante que chegou por anúncio de Pesquisa do Google (gclid ou
+// utm_source=google + utm_medium=cpc). Fica guardado na sessão para o hero
+// não mudar se a pessoa navegar e voltar sem os parâmetros.
+const GOOGLE_ADS_SESSION_KEY = 'vt_google_ads_visit';
+function useGoogleAdsVisit(): boolean {
+  const [searchParams] = useSearchParams();
+  const fromUrl =
+    !!searchParams.get('gclid') ||
+    (searchParams.get('utm_source') === 'google' && searchParams.get('utm_medium') === 'cpc');
+  const [isAds] = useState(() => {
+    try {
+      if (fromUrl) sessionStorage.setItem(GOOGLE_ADS_SESSION_KEY, '1');
+      return fromUrl || sessionStorage.getItem(GOOGLE_ADS_SESSION_KEY) === '1';
+    } catch {
+      return fromUrl;
+    }
+  });
+  return isAds;
+}
+
 function Hero({ refCode }: { refCode: string | null }) {
   const { t } = useTranslation('landing');
+  const { currency } = useDetectedCountry();
+  // Anúncio do Google (só Brasil): o título repete o que a pessoa buscou e a
+  // linha de preço repete a promessa do anúncio. O resto do hero é o mesmo.
+  // R$ 28 = plano anual (R$ 336, src/lib/pricingPlans.ts) dividido por 12.
+  const googleAds = useGoogleAdsVisit() && currency === 'BRL';
   return (
     // Compacto para o carrossel aparecer já na primeira tela do celular: antes o
     // hero media 1,8 tela e o mockup só surgia depois de rolar.
@@ -242,7 +267,7 @@ function Hero({ refCode }: { refCode: string | null }) {
       <div className="relative max-w-7xl mx-auto px-6 lg:px-10">
         <div className="stagger max-w-4xl">
           <h1 className="font-display font-semibold text-[34px] sm:text-[52px] lg:text-[68px] leading-[1.04] tracking-[-0.035em] text-ink-900">
-            {t('hero.title')}
+            {googleAds ? 'Seu catálogo digital, pronto em minutos.' : t('hero.title')}
           </h1>
           <p className="text-ink-500 text-[16px] sm:text-[18px] lg:text-[19px] max-w-2xl mt-4 lg:mt-5 leading-[1.5]">
             {t('hero.subtitle')}
@@ -257,6 +282,11 @@ function Hero({ refCode }: { refCode: string | null }) {
               <ArrowRight size={16} />
             </a>
           </div>
+          {googleAds && (
+            <p className="text-ink-500 text-[13px] sm:text-[14px] mt-3">
+              Monte grátis e só pague para publicar · a partir de R$ 28/mês no plano anual
+            </p>
+          )}
         </div>
         <div className="mt-4 lg:mt-8">
           <HeroPhoneCarousel />
