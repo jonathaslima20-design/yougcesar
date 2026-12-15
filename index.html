@@ -145,7 +145,9 @@
           var h = window.location.hostname;
           var own = ['vitrineturbo.com', 'www.vitrineturbo.com', 'vitrineturbo.com.br', 'www.vitrineturbo.com.br', 'localhost', '127.0.0.1'];
           var isOwn = own.indexOf(h) !== -1 || /\.netlify\.app$/.test(h);
-          if (isOwn && window.location.pathname === '/') {
+          // Mesma lista de PREHERO_PATHS (src/lib/prehero.ts).
+          var p = window.location.pathname;
+          if (isOwn && (p === '/' || p === '/catalogo-digital')) {
             document.documentElement.classList.add('vt-pre');
           }
         } catch (e) {}
@@ -166,14 +168,26 @@
         </div>
       </div>
       <section class="w hs">
-        <h1>Seu catálogo digital, pronto em minutos.</h1>
-        <p class="sb">Catálogo profissional, estoque, pedidos e domínio próprio. Venda pelo WhatsApp ou receba pagamento online via Pix e cartão, você escolhe.</p>
+        <h1 id="vt-pre-h1">Seu catálogo digital, pronto em minutos.</h1>
+        <p class="sb" id="vt-pre-sb">Catálogo profissional, estoque, pedidos e domínio próprio. Venda pelo WhatsApp ou receba pagamento online via Pix e cartão, você escolhe.</p>
         <div class="ct">
           <a class="pr vt-pre-reg" href="/register">Começar Agora<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-          <a class="gh" href="/#precos">Ver Planos<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          <a class="gh vt-pre-plans" href="/#precos">Ver Planos<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
         </div>
       </section>
     </div>
+    <script>
+      // /catalogo-digital (anúncios do Google): mesmo topo, com o título e o texto
+      // da página (iguais a CATALOGO_HERO em src/pages/LandingPage.tsx).
+      (function () {
+        try {
+          if (window.location.pathname !== '/catalogo-digital') return;
+          document.getElementById('vt-pre-h1').textContent = 'Catálogo digital de produtos, pronto em minutos.';
+          document.getElementById('vt-pre-sb').textContent = 'Monte seu catálogo online com fotos, preços e variações e compartilhe um link. O cliente escolhe e pede direto no seu WhatsApp, ou paga por Pix e cartão.';
+          document.querySelector('#vt-prehero .vt-pre-plans').setAttribute('href', '#precos');
+        } catch (e) {}
+      })();
+    </script>
     <script>
       // Leva o código de indicação (?ref=, ?teste=15) para os links de cadastro
       // do topo pronto, caso a pessoa clique antes do JavaScript carregar.

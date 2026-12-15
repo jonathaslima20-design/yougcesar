@@ -192,7 +192,7 @@ import AdminRoute from '@/components/AdminRoute';
 import PartnerRoute from '@/components/PartnerRoute';
 
 import { usePageSEO } from '@/hooks/usePageSEO';
-import { removePrehero } from '@/lib/prehero';
+import { PREHERO_PATHS, removePrehero } from '@/lib/prehero';
 import { useLocation } from 'react-router-dom';
 
 // Tira o topo pronto do index.html (#vt-prehero) quando a rota não é a home:
@@ -200,7 +200,7 @@ import { useLocation } from 'react-router-dom';
 function PreheroCleanup() {
   const { pathname } = useLocation();
   useEffect(() => {
-    if (pathname !== '/') removePrehero();
+    if (!PREHERO_PATHS.includes(pathname)) removePrehero();
   }, [pathname]);
   return null;
 }
@@ -353,7 +353,11 @@ function AppContent() {
                   {funnelRoutes()}
                 </Route>
               ))}
-              <Route element={<LocaleLayout />}>{funnelRoutes()}</Route>
+              <Route element={<LocaleLayout />}>
+                {funnelRoutes()}
+                {/* Página dos anúncios do Google Ads (só pt-BR): a home com texto de "catálogo digital". */}
+                <Route path="catalogo-digital" element={<LandingPage variant="catalogo" />} />
+              </Route>
             </>
           )}
           <Route path="/partners/login" element={<PartnersLoginPage />} />

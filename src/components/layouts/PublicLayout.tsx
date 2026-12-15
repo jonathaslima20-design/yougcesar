@@ -11,6 +11,7 @@ const MARKETING_PATH_PREFIXES = [
   '/planos',
   '/blog',
   '/help',
+  '/catalogo-digital',
   '/catalogo-digital-gratis',
   '/catalogo-para-whatsapp',
   '/loja-virtual-sem-taxa',
@@ -38,7 +39,7 @@ export default function PublicLayout() {
   }, [location.state]);
 
   // Only hide Footer on auth pages
-  const hideFooter = ['/', '/login', '/register', '/reset-password'].includes(location.pathname);
+  const hideFooter = ['/', '/catalogo-digital', '/login', '/register', '/reset-password'].includes(location.pathname);
   // Buyer account pages and the checkout flow (address + payment) don't need the VitrineTurbo branding pushed on the buyer
   // ...and neither does the setup wizard's phone preview (the storefront in an iframe).
   const hideFooterLogo = isWizardPreviewFrame() || location.pathname.startsWith('/conta/') || /^\/[^/]+\/conta(\/|$)/.test(location.pathname) || /\/pedido\/(endereco|[^/]+\/pagamento)$/.test(location.pathname);

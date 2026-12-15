@@ -233,7 +233,7 @@ function Header({ refCode, campaign, onCampaignEnd }: { refCode: string | null; 
   );
 }
 
-function Hero({ refCode }: { refCode: string | null }) {
+function Hero({ refCode, title, subtitle }: { refCode: string | null; title?: string; subtitle?: string }) {
   const { t } = useTranslation('landing');
   const { currency } = useDetectedCountry();
   // Linha de preço só no Brasil (os outros países têm preço em outra moeda).
@@ -253,10 +253,10 @@ function Hero({ refCode }: { refCode: string | null }) {
       <div className="relative max-w-7xl mx-auto px-6 lg:px-10">
         <div className={`${cameFromPrehero ? '' : 'stagger '}max-w-4xl`}>
           <h1 className="font-display font-semibold text-[34px] sm:text-[52px] lg:text-[68px] leading-[1.04] tracking-[-0.035em] text-ink-900">
-            {t('hero.title')}
+            {title ?? t('hero.title')}
           </h1>
           <p className="text-ink-500 text-[16px] sm:text-[18px] lg:text-[19px] max-w-2xl mt-4 lg:mt-5 leading-[1.5]">
-            {t('hero.subtitle')}
+            {subtitle ?? t('hero.subtitle')}
           </p>
           <div className="flex items-center gap-2.5 sm:gap-3 mt-6">
             <a href={getRegisterHref(refCode)} className="btn-primary rounded-full px-5 sm:px-7 py-3.5 sm:py-4 font-display font-medium text-[14px] sm:text-[15px] inline-flex items-center gap-2 whitespace-nowrap">
@@ -853,12 +853,15 @@ function BRLPricingSection({ refCode, campaign, onCampaignEnd }: { refCode: stri
   );
 }
 
-function FaqSection() {
+function FaqSection({ extraItems = [] }: { extraItems?: { q: string; a: string }[] }) {
   const { t } = useTranslation('landing');
-  const items = [2, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
-    q: t(`faq.items.${n}.q`),
-    a: t(`faq.items.${n}.a`),
-  }));
+  const items = [
+    ...extraItems,
+    ...[2, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
+      q: t(`faq.items.${n}.q`),
+      a: t(`faq.items.${n}.a`),
+    })),
+  ];
   return (
     <section id="faq" className="py-24 lg:py-32 bg-surface border-t hairline" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 800px' }}>
       <div className="max-w-4xl mx-auto px-6 lg:px-10">
@@ -1024,6 +1027,64 @@ const MemoizedSocialProofSection = memo(SocialProofSection);
 const MemoizedFaqSection = memo(FaqSection);
 const MemoizedFooterLanding = memo(FooterLanding);
 
+// ── Variante /catalogo-digital ──────────────────────────────────────────────
+// Página para os anúncios do Google Ads de "catálogo digital": a mesma home, com
+// título, texto e perguntas focados na busca (o Google dá nota melhor quando a
+// página fala do que a pessoa digitou). Só pt-BR, por isso o texto fica aqui.
+const CATALOGO_HERO = {
+  title: 'Catálogo digital de produtos, pronto em minutos.',
+  subtitle: 'Monte seu catálogo online com fotos, preços e variações e compartilhe um link. O cliente escolhe e pede direto no seu WhatsApp, ou paga por Pix e cartão.',
+};
+
+const CATALOGO_FEATURES = [
+  { icon: ImageIcon, title: 'Fotos, preços e variações', desc: 'Cadastre cada produto com fotos, preço, tamanhos e cores. Organize por categorias para o cliente achar rápido.' },
+  { icon: Link2, title: 'Um link para compartilhar', desc: 'Seu catálogo ganha um endereço próprio para a bio do Instagram, o status e as conversas do WhatsApp.' },
+  { icon: MessageCircle, title: 'Pedido direto no WhatsApp', desc: 'O cliente monta o carrinho no catálogo e o pedido chega pronto no seu WhatsApp, com produtos, tamanhos e total.' },
+  { icon: CreditCard, title: 'Pagamento online, se quiser', desc: 'Receba por Pix e cartão parcelado pelo Mercado Pago, ou continue fechando a venda pelo WhatsApp. Você escolhe.' },
+  { icon: RefreshCw, title: 'Sempre atualizado', desc: 'Mudou o preço? Atualiza em segundos, sem reenviar arquivo. Acabou o estoque? O produto sai do catálogo sozinho.' },
+  { icon: Globe2, title: 'Abre em qualquer celular', desc: 'O cliente vê tudo pelo navegador, sem baixar aplicativo. E você pode usar seu próprio domínio.' },
+];
+
+const CATALOGO_FAQ = [
+  {
+    q: 'O que é um catálogo digital?',
+    a: 'É uma página na internet com seus produtos, fotos e preços, que você compartilha por um link. O cliente vê tudo pelo celular e faz o pedido pelo WhatsApp ou paga online, sem você precisar mandar foto por foto.',
+  },
+  {
+    q: 'Quanto custa o catálogo digital?',
+    a: 'Você monta o catálogo de graça e só paga quando quiser publicar. Os planos começam em R$ 28 por mês no plano anual.',
+  },
+  {
+    q: 'Preciso saber mexer com site?',
+    a: 'Não. Você cadastra os produtos num formulário simples, pelo celular ou pelo computador, e o catálogo fica pronto sozinho.',
+  },
+];
+
+function CatalogoIntroSection() {
+  return (
+    <section id="catalogo" className="py-20 lg:py-28 bg-white border-t hairline">
+      <div className="max-w-7xl mx-auto px-6 lg:px-10">
+        <SectionHeading kicker="/ catálogo digital de produtos" title="Um catálogo online que vende por você." />
+        <p className="reveal text-ink-500 text-[16px] lg:text-[18px] mt-6 max-w-2xl leading-[1.5]">
+          Esqueça o catálogo em PDF que fica desatualizado e pesa no celular do cliente. No catálogo digital do
+          VitrineTurbo você muda preço, foto ou estoque e todo mundo vê na hora, pelo mesmo link.
+        </p>
+        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {CATALOGO_FEATURES.map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="reveal rounded-2xl border hairline bg-surface p-6">
+              <div className="w-10 h-10 rounded-full bg-white border hairline flex items-center justify-center text-ink-900">
+                <Icon size={18} />
+              </div>
+              <h3 className="font-display font-semibold text-[18px] tracking-[-0.01em] text-ink-900 mt-5">{title}</h3>
+              <p className="text-ink-500 text-[15px] leading-[1.5] mt-2">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function MobileStickyCTA({ refCode }: { refCode: string | null }) {
   const { t } = useTranslation('landing');
   const [visible, setVisible] = useState(false);
@@ -1055,7 +1116,8 @@ function MobileStickyCTA({ refCode }: { refCode: string | null }) {
   );
 }
 
-export default function LandingPage() {
+export default function LandingPage({ variant }: { variant?: 'catalogo' } = {}) {
+  const isCatalogo = variant === 'catalogo';
   useReveal();
   useLandingTracking();
   const refCode = useReferralTracking();
@@ -1065,7 +1127,12 @@ export default function LandingPage() {
   return (
     <div className="vt-root min-h-screen bg-white text-ink-900">
       <Header refCode={refCode} campaign={campaign} onCampaignEnd={clearCampaign} />
-      <Hero refCode={refCode} />
+      <Hero
+        refCode={refCode}
+        title={isCatalogo ? CATALOGO_HERO.title : undefined}
+        subtitle={isCatalogo ? CATALOGO_HERO.subtitle : undefined}
+      />
+      {isCatalogo && <CatalogoIntroSection />}
       <MemoizedSocialProofSection id="usuarios-topo" />
       <HowItWorksSection />
       <MemoizedBentoGrid />
@@ -1075,7 +1142,7 @@ export default function LandingPage() {
         <LandingTestimonials />
       </Suspense>
       <PricingSection refCode={refCode} currency={currency} campaign={campaign} onCampaignEnd={clearCampaign} />
-      <MemoizedFaqSection />
+      <MemoizedFaqSection extraItems={isCatalogo ? CATALOGO_FAQ : undefined} />
       <FinalCTA refCode={refCode} />
       <MemoizedFooterLanding />
       <MobileStickyCTA refCode={refCode} />

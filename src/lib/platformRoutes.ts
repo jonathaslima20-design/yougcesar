@@ -22,6 +22,7 @@ const PLATFORM_SEGMENTS = new Set<string>([
   'especialistas',
   'p',
   'convite',
+  'catalogo-digital',
   'catalogo-digital-gratis',
   'catalogo-para-whatsapp',
   'dominio-proprio',
