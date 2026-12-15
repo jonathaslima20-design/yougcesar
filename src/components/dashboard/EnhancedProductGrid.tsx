@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   DndContext,
   closestCenter,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -54,7 +54,14 @@ function SortableProductCard({ product, index, user }: { product: Product; index
   const displayPrice = hasDiscount ? product.discounted_price : product.price;
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+    <div
+      ref={setNodeRef}
+      style={{ ...style, WebkitTouchCallout: 'none', touchAction: 'manipulation' }}
+      className="select-none"
+      onContextMenu={(e) => e.preventDefault()}
+      {...attributes}
+      {...listeners}
+    >
       <Card className="h-full cursor-grab active:cursor-grabbing border border-border/60 hover:border-primary/40 transition-colors duration-150">
         <CardContent className="p-2 md:p-3 relative">
           <div className="absolute top-1 left-1 md:top-2 md:left-2 z-10 bg-primary text-primary-foreground rounded-full w-5 h-5 md:w-6 md:h-6 flex items-center justify-center text-[10px] md:text-xs font-bold">
@@ -70,8 +77,9 @@ function SortableProductCard({ product, index, user }: { product: Product; index
               <img
                 src={product.featured_image_url}
                 alt={product.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover pointer-events-none"
                 loading="lazy"
+                draggable={false}
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-muted/20">
@@ -147,15 +155,18 @@ export function EnhancedProductGrid({
     setLocalProducts(products);
   }, [products]);
 
-  const pointerSensor = useSensor(PointerSensor, {
+  // Mouse e toque separados: o PointerSensor também capturava o dedo no
+  // celular e o navegador cancelava o arraste ao começar a rolar a página,
+  // sem deixar o TouchSensor (segurar e arrastar) agir.
+  const mouseSensor = useSensor(MouseSensor, {
     activationConstraint: { distance: 8 },
   });
 
   const touchSensor = useSensor(TouchSensor, {
-    activationConstraint: { delay: 200, tolerance: 5 },
+    activationConstraint: { delay: 250, tolerance: 8 },
   });
 
-  const sensors = useSensors(pointerSensor, touchSensor);
+  const sensors = useSensors(mouseSensor, touchSensor);
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     const product = localProducts.find(p => p.id === event.active.id);
@@ -212,11 +223,14 @@ export function EnhancedProductGrid({
           <Card className="shadow-xl border-primary/20 bg-background/95 backdrop-blur-sm">
             <CardContent className="p-3 md:p-4">
               <div className="flex items-center gap-3 md:gap-4">
-                <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 text-xs md:text-sm text-muted-foreground">
                   {hasChanges ? (
                     <span className="text-emerald-600 font-medium">Pronto para salvar</span>
                   ) : (
-                    <span>Arraste para reordenar</span>
+                    <>
+                      <span className="md:hidden">Segure e arraste</span>
+                      <span className="hidden md:inline">Arraste para reordenar</span>
+                    </>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
