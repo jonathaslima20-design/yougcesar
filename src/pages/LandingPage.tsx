@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Plus, Package, MessageCircle, CreditCard, QrCode, Image as ImageIcon, Link2, Copy, Instagram, Megaphone, Globe as Globe2, ChartBar as BarChart3, LogIn, Radio, Box, ClipboardList, Tag, Palette, Shield, TriangleAlert as AlertTriangle, Percent, RefreshCw, Check } from 'lucide-react';
@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase';
 import LiveChatLoader from '@/components/liveChat/LiveChatLoader';
 import { CampaignRibbon, CampaignTopBar, campaignCardProps, useLiveLandingCampaign } from '@/components/landing/LandingCampaign';
 import type { LandingCampaign } from '@/lib/landingCampaigns';
+import { removePrehero } from '@/lib/prehero';
 
 const LandingSocialProof = lazy(() => import('@/components/landing/LandingSocialProof'));
 const LandingTestimonials = lazy(() => import('@/components/landing/LandingTestimonials'));
@@ -238,13 +239,19 @@ function Hero({ refCode }: { refCode: string | null }) {
   // Linha de preço só no Brasil (os outros países têm preço em outra moeda).
   // R$ 28 = plano anual (R$ 336, src/lib/pricingPlans.ts) dividido por 12.
   const showBrlPriceLine = currency === 'BRL';
+  // Se o topo pronto do index.html (#vt-prehero) estava na tela, troca por este
+  // sem a animação de entrada: senão o texto sumiria e reapareceria.
+  const [cameFromPrehero] = useState(() => document.documentElement.classList.contains('vt-pre'));
+  useLayoutEffect(() => {
+    removePrehero();
+  }, []);
   return (
     // Compacto para o carrossel aparecer já na primeira tela do celular: antes o
     // hero media 1,8 tela e o mockup só surgia depois de rolar.
     <section id="top" className="relative pt-24 pb-14 sm:pt-28 lg:pt-32 lg:pb-24 overflow-hidden bg-white">
       <div className="grid-bg" />
       <div className="relative max-w-7xl mx-auto px-6 lg:px-10">
-        <div className="stagger max-w-4xl">
+        <div className={`${cameFromPrehero ? '' : 'stagger '}max-w-4xl`}>
           <h1 className="font-display font-semibold text-[34px] sm:text-[52px] lg:text-[68px] leading-[1.04] tracking-[-0.035em] text-ink-900">
             {t('hero.title')}
           </h1>

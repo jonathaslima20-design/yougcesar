@@ -1,3 +1,4 @@
+import { HeroImg } from './HeroImg';
 interface CustomConfig {
   image_url?: string;
 }
@@ -6,7 +7,7 @@ export function MockupCustom({ config }: { config: CustomConfig }) {
   return (
     <div className="w-full h-full bg-slate-100">
       {config.image_url ? (
-        <img src={config.image_url} alt="" className="w-full h-full object-cover" />
+        <HeroImg src={config.image_url} alt="" className="w-full h-full object-cover" />
       ) : (
         <div className="w-full h-full flex items-center justify-center">
           <div className="text-center">

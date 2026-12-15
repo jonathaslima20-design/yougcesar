@@ -84,6 +84,7 @@ const SlideItem = memo(function SlideItem({
   mockupScale,
   shadowStyle,
   isActive,
+  showContent,
 }: {
   slide: HeroScreen;
   offset: number;
@@ -91,6 +92,7 @@ const SlideItem = memo(function SlideItem({
   mockupScale: number;
   shadowStyle: string;
   isActive: boolean;
+  showContent: boolean;
 }) {
   const abs = Math.abs(offset);
   const translateX = offset * (isMobile ? 52 : 60);
@@ -112,7 +114,11 @@ const SlideItem = memo(function SlideItem({
       }}
     >
       <IPhone16ProMax shadow={shadowStyle}>
-        <MockupRenderer screenType={slide.screen_type} config={slide.config} scrollY={slide.scroll_y} />
+        {showContent ? (
+          <MockupRenderer screenType={slide.screen_type} config={slide.config} scrollY={slide.scroll_y} />
+        ) : (
+          <div className="w-full h-full bg-white" />
+        )}
       </IPhone16ProMax>
     </div>
   );
@@ -128,6 +134,43 @@ export default function HeroPhoneCarousel() {
   const [isMobile, setIsMobile] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const isVisible = useRef(true);
+  // Celulares a mais de 2 posições do da frente ficam invisíveis: só montam (e
+  // baixam as imagens) depois que as imagens dos que estão na tela terminaram,
+  // para não disputar a internet do celular com o que a pessoa está vendo.
+  // (O evento "load" da janela não serve: numa página montada pelo React ele
+  // dispara antes de as imagens dos mockups começarem.) Teto de 8 s.
+  const [warm, setWarm] = useState(false);
+
+  useEffect(() => {
+    if (warm) return;
+    const el = containerRef.current;
+    if (!el) return;
+    let done = false;
+    let settle: number | undefined;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      setWarm(true);
+    };
+    const check = () => {
+      const pending = Array.from(el.querySelectorAll('img')).some((img) => !img.complete);
+      if (!pending) {
+        window.clearTimeout(settle);
+        settle = window.setTimeout(finish, 400);
+      }
+    };
+    el.addEventListener('load', check, true);
+    el.addEventListener('error', check, true);
+    const first = window.setTimeout(check, 300);
+    const cap = window.setTimeout(finish, 8000);
+    return () => {
+      el.removeEventListener('load', check, true);
+      el.removeEventListener('error', check, true);
+      window.clearTimeout(first);
+      window.clearTimeout(cap);
+      window.clearTimeout(settle);
+    };
+  }, [warm, isLoading]);
 
   const shadowStyle = getShadowStyle(config.mockup_shadow);
   const interval = config.slide_interval_ms;
@@ -239,6 +282,7 @@ export default function HeroPhoneCarousel() {
               mockupScale={config.mockup_scale}
               shadowStyle={shadowStyle}
               isActive={offset === 0}
+              showContent={warm || Math.abs(offset) <= 2}
             />
           );
         })}

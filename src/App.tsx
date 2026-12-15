@@ -192,6 +192,18 @@ import AdminRoute from '@/components/AdminRoute';
 import PartnerRoute from '@/components/PartnerRoute';
 
 import { usePageSEO } from '@/hooks/usePageSEO';
+import { removePrehero } from '@/lib/prehero';
+import { useLocation } from 'react-router-dom';
+
+// Tira o topo pronto do index.html (#vt-prehero) quando a rota não é a home:
+// redirecionamento, troca de página ou idioma. Na home quem tira é o Hero.
+function PreheroCleanup() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname !== '/') removePrehero();
+  }, [pathname]);
+  return null;
+}
 
 // The 5 public-funnel pages, mounted twice under AppContent's <Routes> (once under
 // /:lang for es/en/pt, once unprefixed for pt-BR) so the URLs share the same page
@@ -314,6 +326,7 @@ function AppContent() {
       <SessionManager />
       <MetaPixel isCustomDomain={isCustomDomain} />
       <GtmSnippet />
+      <PreheroCleanup />
       {!isCustomDomain && <PartnerAttributionTracker />}
       <GoogleAdsSnippet isCustomDomain={isCustomDomain} />
       <Routes>

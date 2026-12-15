@@ -92,8 +92,102 @@
       <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
     </noscript>
 
+    <!--
+      Topo da home pronto no HTML (#vt-prehero). Sem ele a tela fica em branco
+      até o JavaScript inteiro baixar e rodar (~5 s num 4G lento). Só aparece em
+      "/" no domínio da VitrineTurbo; o Hero de verdade (src/pages/LandingPage.tsx)
+      o remove ao montar, e PreheroCleanup (src/App.tsx) o remove em qualquer
+      outra rota. Medidas copiadas das classes Tailwind do Header/Hero: se mudar
+      lá, mude aqui (e o texto em pt-BR/landing.json -> hero).
+    -->
+    <style>
+      #vt-prehero{display:none;position:absolute;top:0;left:0;right:0;min-height:100vh;z-index:60;background:#fff;color:#0A0A0A;font-family:'Inter Tight','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
+      html.vt-pre #vt-prehero{display:block}
+      #vt-prehero *{box-sizing:border-box;margin:0}
+      #vt-prehero a{text-decoration:none;color:inherit}
+      #vt-prehero .w{max-width:1280px;margin:0 auto;padding:0 24px}
+      #vt-prehero .hd{position:absolute;top:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between}
+      #vt-prehero .hd img{height:56px;width:auto;display:block}
+      #vt-prehero .nv{display:none}
+      #vt-prehero .rt{display:flex;align-items:center;gap:8px}
+      #vt-prehero .ig{display:inline-flex;width:36px;height:36px;border-radius:9999px;border:1px solid #E4E4E7;align-items:center;justify-content:center;color:#52525B}
+      #vt-prehero .ig svg{width:16px;height:16px}
+      #vt-prehero .bt{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:8px 16px;font-size:13px;font-weight:500;white-space:nowrap}
+      #vt-prehero .gh{border:1px solid #E4E4E7;background:transparent;color:#0A0A0A}
+      #vt-prehero .pr{background:#0A0A0A;color:#fff}
+      #vt-prehero .cr{display:none}
+      #vt-prehero .hs{padding-top:96px}
+      #vt-prehero h1{font-weight:600;font-size:34px;line-height:1.04;letter-spacing:-0.035em;max-width:896px}
+      #vt-prehero .sb{color:#52525B;font-size:16px;line-height:1.5;max-width:672px;margin-top:16px}
+      #vt-prehero .ct{display:flex;align-items:center;gap:10px;margin-top:24px}
+      #vt-prehero .ct a{display:inline-flex;align-items:center;gap:8px;border-radius:9999px;padding:14px 20px;font-size:14px;font-weight:500;white-space:nowrap}
+      @media (min-width:640px){
+        #vt-prehero .hs{padding-top:112px}
+        #vt-prehero h1{font-size:52px}
+        #vt-prehero .sb{font-size:18px}
+        #vt-prehero .ct{gap:12px}
+        #vt-prehero .ct a{padding:16px 28px;font-size:15px}
+      }
+      @media (min-width:768px){#vt-prehero .cr{display:inline-flex}}
+      @media (min-width:1024px){
+        #vt-prehero .w{padding:0 40px}
+        #vt-prehero .hs{padding-top:128px}
+        #vt-prehero h1{font-size:68px}
+        #vt-prehero .sb{font-size:19px;margin-top:20px}
+        #vt-prehero .nv{display:flex;align-items:center;gap:24px;margin:0 16px;white-space:nowrap}
+        #vt-prehero .nv a{font-family:'Geist Mono',ui-monospace,monospace;letter-spacing:-0.01em;text-transform:uppercase;font-size:12px;color:#52525B}
+      }
+      @media (min-width:1280px){#vt-prehero .nv{gap:32px}}
+    </style>
+    <script>
+      (function () {
+        try {
+          var h = window.location.hostname;
+          var own = ['vitrineturbo.com', 'www.vitrineturbo.com', 'vitrineturbo.com.br', 'www.vitrineturbo.com.br', 'localhost', '127.0.0.1'];
+          var isOwn = own.indexOf(h) !== -1 || /\.netlify\.app$/.test(h);
+          if (isOwn && window.location.pathname === '/') {
+            document.documentElement.classList.add('vt-pre');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
+    <div id="vt-prehero">
+      <div class="w hd">
+        <a href="/"><img src="https://ikvwygqmlqhsyqmpgaoz.supabase.co/storage/v1/object/public/public/logos/vitrinelogo-black.png.png" alt="VitrineTurbo" width="180" height="56" fetchpriority="high"></a>
+        <nav class="nv">
+          <a href="/#recursos">Funcionalidades</a><a href="/#usuarios">Quem usa</a><a href="/#precos">Planos</a><a href="/#faq">FAQ</a><a href="/blog">Blog</a><a href="/parceiros">Programa de Parceiros</a>
+        </nav>
+        <div class="rt">
+          <a class="ig" href="https://www.instagram.com/vitrineturbo_/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></a>
+          <a class="bt gh" href="/login"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg><span>Entrar</span></a>
+          <a class="bt pr cr vt-pre-reg" href="/register">Criar Minha Loja</a>
+        </div>
+      </div>
+      <section class="w hs">
+        <h1>Seu catálogo digital, pronto em minutos.</h1>
+        <p class="sb">Catálogo profissional, estoque, pedidos e domínio próprio. Venda pelo WhatsApp ou receba pagamento online via Pix e cartão, você escolhe.</p>
+        <div class="ct">
+          <a class="pr vt-pre-reg" href="/register">Começar Agora<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          <a class="gh" href="/#precos">Ver Planos<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        </div>
+      </section>
+    </div>
+    <script>
+      // Leva o código de indicação (?ref=, ?teste=15) para os links de cadastro
+      // do topo pronto, caso a pessoa clique antes do JavaScript carregar.
+      (function () {
+        try {
+          var q = new URLSearchParams(window.location.search);
+          var ref = q.get('ref');
+          if (!ref) return;
+          var href = '/register?ref=' + encodeURIComponent(ref) + (q.get('teste') === '15' ? '&teste=15' : '');
+          var els = document.querySelectorAll('#vt-prehero .vt-pre-reg');
+          for (var i = 0; i < els.length; i++) els[i].setAttribute('href', href);
+        } catch (e) {}
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,3 +1,4 @@
+import { HeroImg } from './HeroImg';
 interface MyProductItem {
   title: string;
   image_url: string;
@@ -126,7 +127,7 @@ function GridProductCard({ product }: { product: MyProductItem }) {
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-white">
         {product.image_url ? (
-          <img src={product.image_url} alt="" className="w-full h-full object-cover" />
+          <HeroImg src={product.image_url} alt="" className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gray-100">
             <span className="text-gray-400 text-[10px]">Sem imagem</span>
@@ -238,7 +239,7 @@ function ListProductRow({ product }: { product: MyProductItem }) {
       {/* Thumbnail */}
       <div className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden border border-gray-200 shrink-0">
         {product.image_url ? (
-          <img src={product.image_url} alt="" className="w-full h-full object-cover" />
+          <HeroImg src={product.image_url} alt="" className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200" />
         )}

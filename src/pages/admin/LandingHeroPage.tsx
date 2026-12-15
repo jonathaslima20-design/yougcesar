@@ -27,6 +27,7 @@ import { Slider } from '@/components/ui/slider';
 import { toast } from 'sonner';
 import { GripVertical, Plus, Pencil, Trash2, Eye, EyeOff, Smartphone, Copy } from 'lucide-react';
 import { HeroScreenEditor } from '@/components/admin/HeroScreenEditor';
+import { collectHeroImageUrls, generateMissingHeroThumbs } from '@/lib/heroMockupUpload';
 import type { HeroConfig, HeroScreen } from '@/hooks/useLandingHeroScreens';
 
 const SCREEN_TYPE_LABELS: Record<string, string> = {
@@ -53,6 +54,26 @@ export default function LandingHeroPage() {
   const [editingScreen, setEditingScreen] = useState<HeroScreen | null>(null);
   const [isNewScreen, setIsNewScreen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [thumbProgress, setThumbProgress] = useState<string | null>(null);
+
+  // Gera as versões leves (landing-hero/w540) das imagens que ainda não têm.
+  // Imagens enviadas daqui para frente já ganham a sua no próprio envio.
+  const generateThumbs = async () => {
+    const urls = collectHeroImageUrls(screens.map((s) => s.config));
+    setThumbProgress(`0/${urls.length}`);
+    try {
+      const r = await generateMissingHeroThumbs(urls, (done, total) => setThumbProgress(`${done}/${total}`));
+      if (r.failed.length) {
+        toast.error(`${r.created} criadas, ${r.skipped} já existiam, ${r.failed.length} falharam`);
+      } else {
+        toast.success(`Versões leves prontas: ${r.created} criadas, ${r.skipped} já existiam`);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao gerar versões leves');
+    } finally {
+      setThumbProgress(null);
+    }
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -319,6 +340,16 @@ export default function LandingHeroPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-lg">Telas do Carrossel</CardTitle>
+          <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={generateThumbs}
+            disabled={!!thumbProgress || screens.length === 0}
+            title="Cria versões menores das imagens para a home abrir mais rápido no celular"
+          >
+            {thumbProgress ? `Gerando ${thumbProgress}` : 'Gerar versões leves'}
+          </Button>
           <Select onValueChange={(v) => createNewScreen(v)}>
             <SelectTrigger className="w-auto gap-2">
               <Plus className="w-4 h-4" />
@@ -332,6 +363,7 @@ export default function LandingHeroPage() {
               <SelectItem value="custom">Tela Customizada</SelectItem>
             </SelectContent>
           </Select>
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (

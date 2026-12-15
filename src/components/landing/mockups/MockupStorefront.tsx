@@ -1,5 +1,6 @@
 import { loadGoogleFont } from '@/lib/appearanceDefaults';
 import { useEffect } from 'react';
+import { HeroImg } from './HeroImg';
 
 interface StorefrontProduct {
   title: string;
@@ -57,7 +58,7 @@ export function MockupStorefront({ config }: { config: StorefrontConfig }) {
           <div>
             <div className="w-full overflow-hidden rounded-[52px]" style={{ aspectRatio: '960/860' }}>
               {config.cover_url ? (
-                <img src={config.cover_url} alt="" className="w-full h-full object-cover" />
+                <HeroImg src={config.cover_url} alt="" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-slate-300 to-slate-400" />
               )}
@@ -71,7 +72,7 @@ export function MockupStorefront({ config }: { config: StorefrontConfig }) {
                 style={{ borderColor }}
               >
                 {config.avatar_url ? (
-                  <img src={config.avatar_url} alt="" className="w-full h-full object-cover" />
+                  <HeroImg src={config.avatar_url} alt="" className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-4xl font-bold text-gray-500">
                     {(config.store_name || 'L')[0].toUpperCase()}
@@ -116,7 +117,7 @@ export function MockupStorefront({ config }: { config: StorefrontConfig }) {
         {/* Promotional Banner */}
         {config.promotional_banner_url && (
           <div className="px-4 mb-3 mt-1">
-            <img
+            <HeroImg
               src={config.promotional_banner_url}
               alt="Banner"
               className="w-full h-auto object-contain rounded-xl"
@@ -183,7 +184,7 @@ function ProductCardReplica({
       <div className="relative aspect-square overflow-hidden p-2">
         <div className="w-full h-full rounded-lg overflow-hidden border shadow-sm" style={{ borderColor, backgroundColor: bgColor }}>
           {product.image_url ? (
-            <img src={product.image_url} alt="" className="w-full h-full object-cover" />
+            <HeroImg src={product.image_url} alt="" className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200" />
           )}

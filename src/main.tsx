@@ -15,6 +15,7 @@ import App from './App.tsx';
 import './index.css';
 import { validateSession } from '@/lib/auth/simpleAuth';
 import { CustomDomainProvider } from '@/contexts/CustomDomainContext';
+import { removePrehero } from '@/lib/prehero';
 
 // After a new deploy, a tab left open from before it can still try to lazy-load
 // a JS chunk whose hashed filename no longer exists in the current build. That
@@ -40,6 +41,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('ErrorBoundary caught:', error, info);
+    removePrehero();
 
     if (isChunkLoadError(error.message) && !sessionStorage.getItem(CHUNK_RELOAD_KEY)) {
       sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');

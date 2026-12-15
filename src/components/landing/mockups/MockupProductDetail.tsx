@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HeroImg } from './HeroImg';
 
 interface ProductDetailConfig {
   product_image_url?: string;
@@ -91,7 +92,7 @@ export function MockupProductDetail({ config }: { config: ProductDetailConfig })
           <div className="mb-8">
             <div className="aspect-square overflow-hidden rounded-lg relative bg-gray-100">
               {mainImage ? (
-                <img src={mainImage} alt="" className="w-full h-full object-cover" />
+                <HeroImg src={mainImage} alt="" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
                   <svg className="h-16 w-16 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
@@ -123,7 +124,7 @@ export function MockupProductDetail({ config }: { config: ProductDetailConfig })
                       isSelected && thumbImg ? 'border-gray-900 shadow-md' : 'border-transparent'
                     }`}>
                       {thumbImg ? (
-                        <img src={thumbImg} alt="" className="w-full h-full object-cover" />
+                        <HeroImg src={thumbImg} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full bg-gray-100" />
                       )}
@@ -205,7 +206,7 @@ export function MockupProductDetail({ config }: { config: ProductDetailConfig })
             <div className="flex items-center gap-3 mt-6 pt-4 border-t border-gray-100">
               <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex items-center justify-center">
                 {config.seller_avatar_url ? (
-                  <img src={config.seller_avatar_url} alt="" className="w-full h-full object-cover" />
+                  <HeroImg src={config.seller_avatar_url} alt="" className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-sm font-bold text-gray-500">
                     {config.seller_name[0].toUpperCase()}
