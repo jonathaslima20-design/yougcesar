@@ -257,6 +257,10 @@ export default function HeroPhoneCarousel() {
     <div
       ref={containerRef}
       className="relative mx-auto w-full overflow-hidden"
+      // "clip" corta como "hidden", mas não deixa a área rolar para o lado
+      // (foco pelo teclado ou scrollIntoView tiravam o celular do centro).
+      // Navegador antigo que não conhece "clip" fica com o "hidden" da classe.
+      style={{ overflow: 'clip' }}
       role="region"
       aria-roledescription="carousel"
       aria-label="Mockups do aplicativo"
