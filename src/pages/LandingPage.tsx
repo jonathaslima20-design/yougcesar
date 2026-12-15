@@ -156,6 +156,34 @@ function useReferralTracking() {
   return refCode;
 }
 
+// Abre a página já na seção pedida: ?secao=precos (usado pelos sitelinks do
+// Google Ads, que precisam de URLs diferentes) ou #precos. As seções usam
+// content-visibility e os depoimentos carregam depois, então a altura da página
+// muda nos primeiros segundos: reajusta algumas vezes, e para se a pessoa rolar.
+function useInitialSectionScroll() {
+  useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get('secao') || window.location.hash.slice(1);
+    if (!target || target === 'top') return;
+    let userMoved = false;
+    const stop = () => { userMoved = true; };
+    const events = ['wheel', 'touchstart', 'keydown'] as const;
+    events.forEach((ev) => window.addEventListener(ev, stop, { passive: true }));
+    const align = () => {
+      if (userMoved) return;
+      const el = document.getElementById(target);
+      if (!el) return;
+      const headerH = document.querySelector('header')?.getBoundingClientRect().height ?? 64;
+      const top = el.getBoundingClientRect().top + window.scrollY - headerH;
+      if (Math.abs(window.scrollY - top) > 4) window.scrollTo({ top, behavior: 'auto' });
+    };
+    const timers = [60, 400, 1000, 2000, 3500, 5500, 8000].map((ms) => window.setTimeout(align, ms));
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      events.forEach((ev) => window.removeEventListener(ev, stop));
+    };
+  }, []);
+}
+
 function getVisitorId(): string {
   const key = 'vt_visitor_id';
   let id = sessionStorage.getItem(key);
@@ -1119,6 +1147,7 @@ function MobileStickyCTA({ refCode }: { refCode: string | null }) {
 export default function LandingPage({ variant }: { variant?: 'catalogo' } = {}) {
   const isCatalogo = variant === 'catalogo';
   useReveal();
+  useInitialSectionScroll();
   useLandingTracking();
   const refCode = useReferralTracking();
   const { i18n } = useTranslation();
