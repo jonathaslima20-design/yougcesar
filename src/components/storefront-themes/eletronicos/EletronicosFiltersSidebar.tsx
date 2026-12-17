@@ -65,10 +65,14 @@ function OptionList({
  * (no "Aplicar" button) and each option shows how many products it would list given the
  * other active filters. The mobile equivalent is EletronicosFiltersPanel.
  */
-export default function EletronicosFiltersSidebar({ filters, onFiltersChange, currency = 'BRL', language = 'pt-BR', settings, filterMetadata, rows, priceRange }: SidebarProps) {
+export default function EletronicosFiltersSidebar({ filters, onFiltersChange, currency = 'BRL', language = 'pt-BR', settings, filterMetadata, rows, priceRange: catalogRange }: SidebarProps) {
   const configuredMin = settings?.priceRange?.minPrice ?? 0;
   const configuredMax = settings?.priceRange?.maxPrice ?? 5000;
-  const hasRange = priceRange.max > priceRange.min;
+  // Slider bounds follow the configured price range, widened only if a product falls outside it.
+  const hasRange = catalogRange.max > catalogRange.min;
+  const priceRange = hasRange
+    ? { min: Math.min(configuredMin, catalogRange.min), max: Math.max(configuredMax, catalogRange.max) }
+    : catalogRange;
   const clamp = (v: number) => Math.min(Math.max(v, priceRange.min), priceRange.max);
 
   const [price, setPrice] = useState<[number, number]>([priceRange.min, priceRange.max]);

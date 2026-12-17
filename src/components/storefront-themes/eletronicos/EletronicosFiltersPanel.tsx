@@ -63,10 +63,11 @@ export default function EletronicosFiltersPanel({
     filters?.minPrice ?? configuredMinPrice,
     filters?.maxPrice ?? configuredMaxPrice,
   ]);
-  // Slider bounds are the catalog's real cheapest/priciest product, not a fixed 0-5000.
+  // Slider bounds follow the merchant's configured price range (Configurações → filtros),
+  // widened only if a product falls outside it so no product becomes unreachable.
   const hasCatalogRange = catalogPriceRange.max > catalogPriceRange.min;
-  const actualMinPrice = hasCatalogRange ? catalogPriceRange.min : configuredMinPrice;
-  const actualMaxPrice = hasCatalogRange ? catalogPriceRange.max : configuredMaxPrice;
+  const actualMinPrice = hasCatalogRange ? Math.min(configuredMinPrice, catalogPriceRange.min) : configuredMinPrice;
+  const actualMaxPrice = hasCatalogRange ? Math.max(configuredMaxPrice, catalogPriceRange.max) : configuredMaxPrice;
   const clampPrice = (value: number) => Math.min(Math.max(value, actualMinPrice), actualMaxPrice);
 
   useEffect(() => {

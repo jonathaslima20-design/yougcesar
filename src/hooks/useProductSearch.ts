@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { filterProducts, parseUrlFilters, type ProductFilters } from '@/utils/productDisplayUtils';
 import { logCategoryOperation, sanitizeCategoryName } from '@/lib/categoryUtils';
@@ -41,6 +41,23 @@ export function useProductSearch({
     sizes: 'todos',
     condition: 'todos'
   });
+
+  // The store's configured price range only arrives with `settings`, after the first
+  // render. Until the shopper touches the price, keep the filter's price at that range
+  // (instead of the hardcoded 0–5000) so the filter opens at the merchant's full range.
+  const syncedPriceRef = useRef<[number, number]>([0, 5000]);
+  const configuredMin = settings?.priceRange?.minPrice;
+  const configuredMax = settings?.priceRange?.maxPrice;
+  useEffect(() => {
+    if (configuredMin === undefined || configuredMax === undefined) return;
+    const [prevMin, prevMax] = syncedPriceRef.current;
+    syncedPriceRef.current = [configuredMin, configuredMax];
+    setFilters(prev =>
+      prev.minPrice === prevMin && prev.maxPrice === prevMax
+        ? { ...prev, minPrice: configuredMin, maxPrice: configuredMax }
+        : prev
+    );
+  }, [configuredMin, configuredMax]);
 
   // Initialize filtered products
   useEffect(() => {

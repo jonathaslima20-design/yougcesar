@@ -94,8 +94,29 @@ export default function ProductSearch({ onFiltersChange, products = [], filterMe
   const [priceRange, setPriceRange] = useState<[number, number]>([initialFilters.minPrice, initialFilters.maxPrice]);
   const priceRangeRef = useRef<[number, number]>([initialFilters.minPrice, initialFilters.maxPrice]);
   const [isOpen, setIsOpen] = useState(false);
-  const [actualMinPrice, setActualMinPrice] = useState(configuredMinPrice);
-  const [actualMaxPrice, setActualMaxPrice] = useState(configuredMaxPrice);
+  const [catalogMinPrice, setActualMinPrice] = useState(configuredMinPrice);
+  const [catalogMaxPrice, setActualMaxPrice] = useState(configuredMaxPrice);
+  // Slider bounds follow the merchant's configured price range, widened only if a
+  // product falls outside it so no product becomes unreachable.
+  const actualMinPrice = Math.min(configuredMinPrice, catalogMinPrice);
+  const actualMaxPrice = Math.max(configuredMaxPrice, catalogMaxPrice);
+
+  // The parent's filters start at a hardcoded range and only pick up the store's
+  // configured range once its settings load (after this component mounted). Follow
+  // those updates as long as the shopper hasn't moved the price slider.
+  const syncedPriceRef = useRef<[number, number]>([initialFilters.minPrice, initialFilters.maxPrice]);
+  useEffect(() => {
+    const nextMin = initialFilters.minPrice;
+    const nextMax = initialFilters.maxPrice;
+    const [prevMin, prevMax] = syncedPriceRef.current;
+    if (prevMin === nextMin && prevMax === nextMax) return;
+    syncedPriceRef.current = [nextMin, nextMax];
+    if (priceRangeRef.current[0] !== prevMin || priceRangeRef.current[1] !== prevMax) return;
+    priceRangeRef.current = [nextMin, nextMax];
+    setPriceRange([nextMin, nextMax]);
+    setFiltersAndRef(prev => ({ ...prev, minPrice: nextMin, maxPrice: nextMax }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFilters.minPrice, initialFilters.maxPrice]);
 
   // Calculate actual price range from products (including tiered pricing)
   useEffect(() => {
